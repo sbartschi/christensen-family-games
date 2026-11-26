@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Christensen Family Games</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: dark;
+    --deep:#07222C;
+    --pacific:#0B2F3A;
+    --tile:#12586B;
+    --tile-hi:#1A7591;
+    --sunset:#FF9A3D;
+    --sand:#FBF1DC;
+    --hibiscus:#E8527A;
+    --kelp:#2FA37C;
+    --ink:#10242B;
+    --display:'Bungee','Arial Black',Impact,sans-serif;
+    --body:'Figtree','Trebuchet MS','Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;}
+  body{
+    font-family:var(--body); background:var(--deep); color:var(--sand); min-height:100vh; line-height:1.45;
+    padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);
+  }
+  [hidden]{display:none !important;}
+  button, input{font-family:inherit;}
+  a:focus-visible, button:focus-visible, input:focus-visible{outline:3px solid var(--sunset); outline-offset:2px;}
+
+  .hero{
+    padding:clamp(28px,6vw,64px) clamp(16px,4vw,48px) clamp(22px,4vw,40px);
+    background:linear-gradient(180deg, #F7A14A 0%, #E8527A 100%);
+    color:var(--ink);
+  }
+  .hero h1{
+    font-family:var(--display); font-weight:400; margin:0 0 8px;
+    font-size:clamp(34px,8vw,76px); line-height:1.02; color:var(--pacific); max-width:14ch;
+  }
+  .hero p{margin:0; font-size:clamp(16px,2.2vw,21px); font-weight:600; max-width:44ch;}
+
+  main{max-width:1100px; margin:0 auto; padding:clamp(18px,3vw,34px) clamp(16px,4vw,48px) 48px;}
+
+  .filters{display:flex; flex-wrap:wrap; gap:10px 22px; margin-bottom:22px; align-items:center;}
+  .group{display:flex; flex-wrap:wrap; gap:8px; align-items:center;}
+  .group .lab{font-weight:700; font-size:14px; opacity:.85; margin-right:2px;}
+  .chip{
+    padding:9px 14px; border-radius:999px; border:2px solid var(--tile-hi); background:transparent;
+    color:var(--sand); font-weight:700; font-size:15px; cursor:pointer;
+  }
+  .chip:hover{border-color:var(--sand);}
+  .chip[aria-pressed="true"]{background:var(--sunset); border-color:var(--sunset); color:var(--ink);}
+
+  .grid{display:grid; gap:20px; grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));}
+  .card{
+    background:var(--pacific); border-radius:8px; padding:0; overflow:hidden; display:flex; flex-direction:column;
+    border:2px solid rgba(251,241,220,.14);
+  }
+  .card .band{height:12px;}
+  .card.match .band{background:var(--kelp);}
+  .card.jeo .band{background:var(--sunset);}
+  .card .in{padding:22px 22px 24px; display:flex; flex-direction:column; gap:14px; flex:1;}
+  .card h2{font-family:var(--display); font-weight:400; font-size:clamp(24px,3.4vw,32px); line-height:1.08; margin:0;}
+  .card p{margin:0; font-size:17px;}
+  .tags{display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0; list-style:none;}
+  .tags li{background:rgba(251,241,220,.1); border-radius:4px; padding:5px 10px; font-weight:700; font-size:14px;}
+  .actions{display:flex; flex-wrap:wrap; gap:10px; margin-top:auto; padding-top:6px;}
+  .btn{
+    display:inline-block; padding:13px 20px; border-radius:4px; text-decoration:none; font-weight:800; font-size:17px;
+    border:2px solid transparent; cursor:pointer;
+  }
+  .btn.primary{background:var(--sunset); color:var(--ink);}
+  .btn.primary:hover{background:#ffb066;}
+  .btn.ghost{border-color:rgba(251,241,220,.5); color:var(--sand); background:transparent;}
+  .btn.ghost:hover{border-color:var(--sand);}
+
+  .empty{padding:28px; border:3px dashed var(--tile); border-radius:8px; text-align:center; font-size:18px; font-weight:600;}
+
+  .join{
+    margin-top:34px; background:var(--sand); color:var(--ink); border-radius:8px;
+    padding:clamp(18px,3vw,28px); display:grid; gap:12px;
+  }
+  .join h2{font-family:var(--display); font-weight:400; margin:0; font-size:clamp(22px,3vw,30px); color:var(--pacific);}
+  .join p{margin:0; font-weight:600;}
+  .joinRow{display:flex; flex-wrap:wrap; gap:10px; align-items:center;}
+  .joinRow label{font-weight:800;}
+  .joinRow input{
+    width:9ch; padding:12px; font-size:26px; font-weight:800; letter-spacing:.3em; text-transform:uppercase; text-align:center;
+    border:2px solid var(--pacific); border-radius:4px; background:#fff; color:var(--ink);
+  }
+  .joinRow button{padding:14px 22px; border:none; border-radius:4px; background:var(--pacific); color:var(--sand); font-weight:800; font-size:17px; cursor:pointer;}
+  .joinRow button:hover{background:var(--tile);}
+  #joinMsg{min-height:22px; color:#9A1F42; font-weight:700;}
+  footer{margin-top:28px; font-size:14px; opacity:.75;}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <h1>Christensen Family Games</h1>
+  <p>Pick a game for family night. Hosts run the game on the TV or a laptop; everyone else plays on a phone.</p>
+</header>
+
+<main>
+  <section class="filters" aria-label="Filter games">
+    <div class="group" role="group" aria-label="Game length">
+      <span class="lab">Length</span>
+      <button class="chip" data-time="all" aria-pressed="true">Any length</button>
+      <button class="chip" data-time="10-" aria-pressed="false">10 min or less</button>
+      <button class="chip" data-time="10-20" aria-pressed="false">10 to 20 min</button>
+      <button class="chip" data-time="20+" aria-pressed="false">20 min or more</button>
+    </div>
+    <div class="group" role="group" aria-label="Phones">
+      <button class="chip" id="noPhones" aria-pressed="false">No phones needed</button>
+    </div>
+  </section>
+
+  <section class="grid" id="games" aria-label="Games">
+    <article class="card match" data-time="10-20" data-phones="yes">
+      <div class="band"></div>
+      <div class="in">
+        <h2>Family Match Game</h2>
+        <p>Scan the QR code, pick your name, then match every family member to their answer, one question at a time</p>
+        <ul class="tags">
+          <li>10 to 20 min</li>
+          <li>Phones needed</li>
+          <li>Up to 13 players</li>
+        </ul>
+        <div class="actions">
+          <a class="btn primary" href="family-match-game/host.html">Host a game</a>
+          <a class="btn ghost" href="family-match-game/demo.html">Try the demo</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="card jeo" data-time="20+" data-phones="no">
+      <div class="band"></div>
+      <div class="in">
+        <h2>Christensen Family Jeopardy</h2>
+        <p>Two rounds, 14 categories, and 70 clues with photo clues, from surf breaks to Dancing with the Stars</p>
+        <ul class="tags">
+          <li>20 min or more</li>
+          <li>No phones needed</li>
+          <li>2 to 6 teams</li>
+        </ul>
+        <div class="actions">
+          <a class="btn primary" href="family-jeopardy/">Play Jeopardy</a>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <p class="empty" id="empty" hidden>No games match those filters. Tap “Any length” and turn off “No phones needed” to see everything.</p>
+
+  <section class="join" aria-labelledby="joinTitle">
+    <h2 id="joinTitle">Join a game</h2>
+    <p>On a phone? Type the 4-letter code from the TV, or scan the QR code on the TV instead</p>
+    <div class="joinRow">
+      <label for="code">Game code</label>
+      <input id="code" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" aria-describedby="joinMsg">
+      <button id="joinBtn">Join</button>
+    </div>
+    <div id="joinMsg" role="status" aria-live="polite"></div>
+  </section>
+
+  <footer>Tip: after updating the site, do a hard refresh (Ctrl+Shift+R, or Cmd+Shift+R on a Mac) so your browser loads the newest version</footer>
+</main>
+
+<script>
+(function(){
+  var cards = [].slice.call(document.querySelectorAll('#games .card'));
+  var timeChips = [].slice.call(document.querySelectorAll('[data-time].chip'));
+  var noPhones = document.getElementById('noPhones');
+  var empty = document.getElementById('empty');
+  var time = 'all', onlyNoPhones = false;
+
+  function apply(){
+    var shown = 0;
+    cards.forEach(function(c){
+      var ok = (time === 'all' || c.getAttribute('data-time') === time) &&
+               (!onlyNoPhones || c.getAttribute('data-phones') === 'no');
+      c.hidden = !ok;
+      if(ok) shown++;
+    });
+    empty.hidden = shown !== 0;
+  }
+  timeChips.forEach(function(b){
+    b.addEventListener('click', function(){
+      time = b.getAttribute('data-time');
+      timeChips.forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+      apply();
+    });
+  });
+  noPhones.addEventListener('click', function(){
+    onlyNoPhones = !onlyNoPhones;
+    noPhones.setAttribute('aria-pressed', String(onlyNoPhones));
+    apply();
+  });
+
+  var input = document.getElementById('code'), msg = document.getElementById('joinMsg');
+  function join(){
+    var v = input.value.trim().toUpperCase();
+    if(!/^[A-Z]{4}$/.test(v)){ msg.textContent = 'Enter the 4 letters shown on the TV'; input.focus(); return; }
+    location.href = 'family-match-game/play.html?g=' + encodeURIComponent(v);
+  }
+  document.getElementById('joinBtn').addEventListener('click', join);
+  input.addEventListener('keydown', function(e){ if(e.key === 'Enter') join(); });
+  input.addEventListener('input', function(){ input.value = input.value.replace(/[^a-zA-Z]/g, '').toUpperCase(); msg.textContent = ''; });
+  apply();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Match game tests</title></head>
+<body>
+<h1>Match game tests (fake database)</h1>
+<pre id="out">Running…</pre>
+<script src="../family-match-game/data.js"></script>
+<script src="../family-match-game/engine.js"></script>
+<script src="match-game.test.js"></script>
+<script>
+window.runMatchTests().then(function (r) { document.getElementById('out').textContent = r.text; });
+</script>
+</body>
+</html>
