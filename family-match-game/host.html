@@ -9,6 +9,10 @@
 </head>
 <body>
 <main id="host"><h1 class="h-title">Family holiday match game</h1><p class="h-sub">Setting up the game…</p></main>
+<nav id="hostTools" aria-label="Game controls">
+  <button class="tool" id="endBtn" hidden>Back to lobby</button>
+  <button class="tool" id="qrBtn" hidden>Show QR code</button>
+</nav>
 <div id="offline" hidden>Offline</div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
@@ -33,11 +37,6 @@
     var n = joined.filter(function (i) { return host.S.locks[FM.key(i)]; }).length;
     return n + ' of ' + joined.length + ' locked in';
   }
-  function qrSvg(text) {
-    var q = qrcode(0, 'M');
-    q.addData(text); q.make();
-    return q.createSvgTag({ cellSize: 4, margin: 8, scalable: true });
-  }
   function foot(act, label, extra) {
     return '<div class="hfoot">' + (extra || '') + '<button class="btn gold" data-act="' + act + '">' + label + '</button></div>';
   }
@@ -51,7 +50,7 @@
         (c ? '<button data-act="remove" data-i="' + i + '" aria-label="Remove ' + esc(p.n) + '">×</button>' : '') + '</div>';
     }).join('');
     return '<div><h1 class="h-title">Family holiday match game</h1><p class="h-sub">Scan the code with your phone, then tap your name</p></div>' +
-      '<div class="lobby"><div><div class="qrbox" id="qr" data-url="' + esc(url) + '">' + qrSvg(url) + '</div>' +
+      '<div class="lobby"><div><div class="qrbox" id="qr" data-url="' + esc(url) + '">' + UI.qrSvg(url) + '</div>' +
       '<div class="code">Game code <b id="code">' + esc(host.code) + '</b></div>' +
       '<div class="url">Or open <a id="joinLink" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(url) + '</a></div>' +
       '<button class="seg" data-act="newcode">New game code</button></div>' +
@@ -104,7 +103,30 @@
     el.innerHTML = { lobby: lobby, round: round, reveal: reveal, final: final }[phase]();
     if (phase === 'final' && shownPhase !== 'final' && window.sgConfetti) window.sgConfetti();
     shownPhase = phase;
+    document.getElementById('qrBtn').hidden = false;
+    document.getElementById('endBtn').hidden = phase === 'lobby';
   }
+  function failed() { UI.toast('Could not reach the database. Trying again.'); }
+
+  document.getElementById('qrBtn').addEventListener('click', function () {
+    UI.showJoin(FM.joinUrl(location, host.code), host.code);
+  });
+  document.getElementById('endBtn').addEventListener('click', function () {
+    UI.modal('Go back to the lobby?', '<p>This ends the current game and clears the scores. Players stay joined.</p>', [
+      { label: 'Keep playing', cls: 'alt' },
+      { label: 'End game', run: function () { host.endGame().catch(failed); } }
+    ]);
+  });
+  /* Ask before leaving a game in progress. The game is saved, so the host can come back to it. */
+  var home = document.getElementById('sgHome');
+  if (home) home.addEventListener('click', function (e) {
+    if (!host.S || (host.S.phase !== 'round' && host.S.phase !== 'reveal')) return;
+    e.preventDefault();
+    UI.modal('Leave the host screen?', '<p>The game is saved. Open “Host a game” again on this device to pick it up. The round timer keeps running.</p>', [
+      { label: 'Stay', cls: 'alt' },
+      { label: 'Go to all games', run: function () { location.href = home.href; } }
+    ]);
+  });
   function tick() {
     var t = document.getElementById('time');
     if (!t) return;

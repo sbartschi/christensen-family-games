@@ -8,12 +8,17 @@
 <link rel="stylesheet" href="game.css">
 </head>
 <body class="phone">
+<nav id="bar" aria-label="Game controls">
+  <a class="tool" id="home" href="../">← All games</a>
+  <button class="tool" id="qrBtn" hidden>Show QR code</button>
+</nav>
 <main id="phone"><div class="center"><h1>Joining…</h1></div></main>
 <div id="offline" hidden>Offline</div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="../site-helper.js"></script>
 <script src="config.js"></script>
+<script src="qrcode.js"></script>
 <script src="engine.js"></script>
 <script src="common.js"></script>
 <script>
@@ -36,6 +41,21 @@
   var db = FM.createDB(window.GAME_CONFIG, null, UI.status);
   var player = new FM.Player(db, code, storage);
   var restored = false, sel = null, drawn = '', deadline = 0, clockSeen = '', finalSeen = '', dismissed = '';
+
+  var qrBtn = document.getElementById('qrBtn');
+  qrBtn.hidden = false;
+  qrBtn.addEventListener('click', function () { UI.showJoin(FM.joinUrl(location, code), code); });
+  /* Ask before leaving a game in progress, in case the tap was an accident. */
+  var home = document.getElementById('home');
+  home.addEventListener('click', function (e) {
+    var v = player.view;
+    if (!player.me || !v || (v.phase !== 'round' && v.phase !== 'reveal')) return;
+    e.preventDefault();
+    UI.modal('Leave the game?', '<p>To come back, scan the QR code or enter <b>' + esc(code) + '</b> on the games page.</p>', [
+      { label: 'Stay', cls: 'alt' },
+      { label: 'Leave', run: function () { location.href = home.href; } }
+    ]);
+  });
 
   function num(n) { return n.toLocaleString('en-US'); }
   function names() { return (player.pub && player.pub.names) || []; }
@@ -70,9 +90,9 @@
     if (player.missing) return message('Game not found', 'Check the code ' + esc(code) + ' on the TV, or scan the QR code again');
     if (!player.pub) return message('Joining…', 'Game code ' + esc(code));
     if (!player.me) {
-      return '<h1>Who are you?</h1><p>Tap your name. Each name can be claimed once.</p><div class="grid">' + list.map(function (n, i) {
+      return '<h1>Who are you?</h1><p>Tap your name. If you dropped out, tap it again to rejoin.</p><div class="grid">' + list.map(function (n, i) {
         var taken = player.pub.joined.indexOf(i) >= 0;
-        return '<button data-act="claim" data-i="' + i + '"' + (taken ? ' disabled' : '') + '>' + avatar(n) + '<span>' + esc(n) + (taken ? '<small>Already joined</small>' : '') + '</span></button>';
+        return '<button data-act="' + (taken ? 'rejoin' : 'claim') + '"' + (taken ? ' class="taken"' : '') + ' data-i="' + i + '">' + avatar(n) + '<span>' + esc(n) + (taken ? '<small>Already joined</small>' : '') + '</span></button>';
       }).join('') + '</div>';
     }
     var mine = list[player.me.i] || '';
@@ -151,6 +171,16 @@
       }).catch(failed).then(function () { drawn = ''; render(); });
       return;
     }
+    if (a === 'rejoin') {
+      var who = names()[i];
+      UI.modal('Are you ' + who + '?', '<p>Rejoin on this phone. Any other phone using this name will be signed out.</p>', [
+        { label: 'Cancel', cls: 'alt' },
+        { label: 'Yes, rejoin', run: function () {
+          player.takeOver(i).then(function () { return player.poll(); }).catch(failed).then(function () { drawn = ''; render.round = ''; render(); });
+        } }
+      ]);
+      return;
+    }
     if (a === 'name') sel = i;
     else if (a === 'pick' && sel !== null) {
       player.choose(sel, player.view.pool[i]).catch(failed);
@@ -168,7 +198,7 @@
   UI.every(function () {
     var first = restored ? Promise.resolve() : player.restore().then(function () { restored = true; });
     return first.then(function () { return player.poll(); }).then(function () {
-      if (player.removed) { player.removed = false; UI.toast('The host removed you. Tap your name to rejoin.'); return player.poll(); }
+      if (player.removed) { player.removed = false; UI.toast('You were signed out of that name. Tap your name to rejoin.'); return player.poll(); }
     }).then(function () { syncClock(); render(); });
   });
   setInterval(function () { if (player.view && player.view.phase === 'round') render(); }, 250);

@@ -44,5 +44,43 @@
     document.addEventListener('visibilitychange', function () { if (!document.hidden) go(); });
     go();
   }
-  window.UI = { esc: esc, avatar: avatar, toast: toast, status: status, every: every };
+  function qrSvg(text) {
+    var q = window.qrcode(0, 'M');
+    q.addData(text); q.make();
+    return q.createSvgTag({ cellSize: 4, margin: 8, scalable: true });
+  }
+  /* Pop-up over the game. It lives outside the game screen, so polling never closes it. */
+  var modalReturn = null;
+  function closeModal() {
+    var m = document.getElementById('modal');
+    if (!m) return;
+    m.parentNode.removeChild(m);
+    if (modalReturn && modalReturn.focus) modalReturn.focus();
+  }
+  /* actions: [{label, cls, run}]. A button without "run" just closes the pop-up. */
+  function modal(title, body, actions) {
+    closeModal();
+    modalReturn = document.activeElement;
+    var m = document.createElement('div');
+    m.id = 'modal';
+    m.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><h2 id="modalTitle">' + esc(title) + '</h2>' + body + '<div class="sheet-btns"></div></div>';
+    actions.forEach(function (a) {
+      var b = document.createElement('button');
+      b.className = 'btn ' + (a.cls || '');
+      b.textContent = a.label;
+      b.onclick = function () { closeModal(); if (a.run) a.run(); };
+      m.querySelector('.sheet-btns').appendChild(b);
+    });
+    m.addEventListener('click', function (e) { if (e.target === m) closeModal(); });
+    document.body.appendChild(m);
+    m.querySelector('button').focus();
+  }
+  function showJoin(url, code) {
+    modal('Join or rejoin',
+      '<div class="qr-big">' + qrSvg(url) + '</div><p>Scan with a phone camera, or enter this code on the games page</p><div class="code-big">' + esc(code) + '</div>' +
+      '<p>Dropped out? Scan, then tap your own name. Your score is saved.</p>',
+      [{ label: 'Close' }]);
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+  window.UI = { esc: esc, avatar: avatar, toast: toast, status: status, every: every, qrSvg: qrSvg, modal: modal, closeModal: closeModal, showJoin: showJoin };
 })();

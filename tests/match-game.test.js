@@ -194,6 +194,35 @@
     await host.playAgain();
     check(host.S.phase === 'lobby' && host.joined().length === 5, 'play again keeps the players', results);
 
+    /* A player drops out mid-round and rejoins on a different phone with no saved name. */
+    await host.start();
+    await all();
+    await fill(phones[0], 3);
+    await phones[0].lock();
+    await host.poll();
+    await fill(phones[1], 2);
+    host.S.scores.p1 = 500;
+    var newPhone = new FM.Player(db, code, memory()), newPhone2 = new FM.Player(db, code, memory());
+    await newPhone.takeOver(1);
+    await host.poll();
+    await newPhone.poll();
+    check(newPhone.me.i === 1 && Object.keys(newPhone.assign).length === 2 && !newPhone.locked, 'a new phone rejoins a joined name and keeps its picks', results);
+    check(host.S.scores.p1 === 500, 'rejoining keeps the score', results);
+    await phones[1].poll();
+    check(phones[1].me === null && phones[1].removed, 'the old phone is signed out', results);
+    await newPhone2.takeOver(0);
+    await host.poll();
+    await newPhone2.poll();
+    check(newPhone2.locked, 'a player who already locked in stays locked after rejoining', results);
+    time += 62000;
+    await host.poll();
+    check(host.S.result.p1.correct === 2, 'rejoined picks are scored at timeout', results);
+    phones[0] = newPhone2; phones[1] = newPhone;
+
+    await host.endGame();
+    await all();
+    check(host.S.phase === 'lobby' && host.joined().length === 5 && phones[0].view.phase === 'lobby', 'ending a game mid-way returns everyone to the lobby', results);
+
     await host.addBots(8);
     check(host.joined().length === 13, 'practice players fill the open names', results);
     await host.setRounds(12);

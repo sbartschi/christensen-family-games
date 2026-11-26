@@ -12,6 +12,7 @@ One landing page for two family games, hosted on GitHub Pages.
 - `index.html`: landing page with length and phone filters, game cards, and a "Join a game" box
 - `site-helper.js`: shared "All games" button (host and teacher screens only) and confetti for final leaderboards
 - `family-jeopardy/index.html`: the Jeopardy board; edit clues in the `GAME` block near the top of the script; photos go in `family-jeopardy/images/`
+- `family-jeopardy/review.html`: click through every clue with its answer and keep notes; it reads the clues from the game page
 - `family-match-game/demo.html`: the demo with simulated players
 - `family-match-game/host.html` and `play.html`: the live game (TV and phones); edit questions and answers in `data.js`
 - `tests/`: full-game test against a fake database; open `tests/index.html` from a local server, or run `node tests/match-game.test.js`

@@ -185,6 +185,7 @@
       var q = S.order[S.r];
       v.question = this.data.questions[q];
       v.pool = pool(this.data, q);
+      v.locked = !!S.locks[k];
     } else if (S.phase === 'reveal') {
       var q2 = S.order[S.r], r = S.result[k] || { correct: 0, pts: 0, assign: {} };
       var mine = r.assign || {};
@@ -337,12 +338,21 @@
       return this._commit();
     });
   };
+  H._toLobby = function () {
+    this.S = this.fresh({ game: this.S.game, v: this.S.v, rounds: this.S.rounds });
+    return this._commit();
+  };
   H.playAgain = function () {
     return this.run(function () {
       if (this.S.phase !== 'final') return;
-      var game = this.S.game, v = this.S.v, rounds = this.S.rounds;
-      this.S = this.fresh({ game: game, v: v, rounds: rounds });
-      return this._commit();
+      return this._toLobby();
+    });
+  };
+  /* Stop a game at any point and return to the lobby with the same players and code. */
+  H.endGame = function () {
+    return this.run(function () {
+      if (this.S.phase === 'lobby') return;
+      return this._toLobby();
     });
   };
   H.addBots = function (n) {
@@ -401,15 +411,25 @@
   P.claim = function (i) {
     var self = this, me = { i: i, id: randomId() };
     return this.db.create(this.code + '/claims/' + key(i), { id: me.id }).then(function (won) {
-      if (!won) return false;
-      self.me = me; self.removed = false; self.view = null; self.roundKey = '';
-      self.storage.setItem(self.storeKey(), JSON.stringify(me));
-      return true;
+      if (won) self._become(me);
+      return won;
     });
   };
+  /* Rejoin a name that is already joined, for someone who dropped out. The score stays with the name. */
+  P.takeOver = function (i) {
+    var self = this, me = { i: i, id: randomId() };
+    return this.db.put(this.code + '/claims/' + key(i), { id: me.id }).then(function () { self._become(me); return true; });
+  };
+  P._become = function (me) {
+    this.me = me; this.removed = false; this.view = null; this.assign = {}; this.locked = false; this.roundKey = ''; this.unsent = false;
+    this.storage.setItem(this.storeKey(), JSON.stringify(me));
+  };
   P.forget = function () {
+    var saved = null;
+    try { saved = JSON.parse(this.storage.getItem(this.storeKey())); } catch (e) { saved = null; }
+    /* Another tab on this device may have rejoined; leave its saved name alone. */
+    if (!saved || !this.me || saved.id === this.me.id) this.storage.removeItem(this.storeKey());
     this.me = null; this.view = null; this.assign = {}; this.locked = false; this.roundKey = ''; this.unsent = false;
-    this.storage.removeItem(this.storeKey());
   };
   P.poll = function () {
     var self = this, base = this.code + '/';
@@ -438,13 +458,16 @@
         var rk = view.game + ':' + view.round;
         if (rk !== self.roundKey) {
           return self.db.get(base + 'picks/' + k).then(function (p) {
-            var mine = p && p.id === me.id && p.game === view.game && p.round === view.round;
-            self.assign = (mine && p.assign) || {};
-            self.locked = !!(mine && p.locked);
+            /* The claim is ours, so picks saved for this name and round are ours too, even from a dropped phone. */
+            var current = p && p.game === view.game && p.round === view.round;
+            self.assign = (current && p.assign) || {};
+            self.locked = !!(view.locked || (current && p.locked));
             self.unsent = false;
             self.roundKey = rk; self.view = view;
+            if (current && p.id !== me.id) self.send().catch(function () {});
           });
         }
+        if (view.locked) self.locked = true;
         if (self.unsent) self.send().catch(function () {});
       }
       self.view = view;
