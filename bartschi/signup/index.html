@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bartschi Family Games: your answers</title>
+<style>
+  :root{color-scheme:light dark;--bg:#FBF1DC;--fg:#10242B;--card:#fff;--line:#C5D3CB;--accent:#17503A}
+  @media (prefers-color-scheme:dark){:root{--bg:#07222C;--fg:#FBF1DC;--card:#0B2F3A;--line:#1A7591;--accent:#2FA37C}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:540px;margin:0 auto;padding:24px 16px 48px}
+  h1{margin:0 0 6px;font-size:28px;line-height:1.15}
+  label{display:block;font-weight:700;margin:18px 0 4px}
+  small{display:block;opacity:.75;margin-bottom:6px}
+  input{width:100%;padding:13px;font:inherit;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg)}
+  input:focus-visible,button:focus-visible{outline:3px solid #FF9A3D;outline-offset:2px}
+  button{width:100%;margin-top:26px;padding:16px;font:800 18px/1 inherit;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer}
+  #msg{min-height:24px;margin-top:12px;font-weight:700}
+  [hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <form id="form">
+    <h1>Bartschi Family Games</h1>
+    <p>Answer 10 quick questions. Your answers become the game, so keep them a surprise.</p>
+    <label for="name">Your first name</label>
+    <small>Add a last initial if someone shares your name</small>
+    <input id="name" maxlength="30" required autocomplete="given-name">
+    <div id="fields"></div>
+    <button id="send">Send my answers</button>
+    <div id="msg" role="status" aria-live="polite"></div>
+  </form>
+  <div id="done" hidden>
+    <h1>Thank you!</h1>
+    <p>Your answers are saved. To change them, send the form again with the same name.</p>
+    <button id="again">Fill out for another person</button>
+  </div>
+</main>
+<script src="../config.js"></script>
+<script src="../questions.js"></script>
+<script>
+(function () {
+  var KEY = 'bartschiSignupDraft', Q = window.FAMILY_QUESTIONS;
+  var $ = function (id) { return document.getElementById(id); };
+  Q.forEach(function (q) {
+    var l = document.createElement('label'); l.htmlFor = q.id; l.textContent = q.label;
+    var h = document.createElement('small'); h.textContent = q.hint;
+    var i = document.createElement('input'); i.id = q.id; i.required = true; i.maxLength = 60;
+    if (q.id === 'year') { i.inputMode = 'numeric'; i.pattern = '(19|20)[0-9]{2}'; i.maxLength = 4; }
+    $('fields').append(l, h, i);
+  });
+  var ids = ['name'].concat(Q.map(function (q) { return q.id; }));
+  try { var d = JSON.parse(localStorage.getItem(KEY)) || {}; ids.forEach(function (id) { if (d[id]) $(id).value = d[id]; }); } catch (e) {}
+  $('form').addEventListener('input', function () {
+    var d = {}; ids.forEach(function (id) { d[id] = $(id).value; });
+    try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+  });
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var answers = {}, empty = false;
+    ids.forEach(function (id) { if (!$(id).value.trim()) empty = true; });
+    if (empty) { $('msg').textContent = 'Please fill in every box'; return; }
+    Q.forEach(function (q) { answers[q.id] = $(q.id).value.trim(); });
+    var c = window.GAME_CONFIG;
+    $('send').disabled = true; $('msg').textContent = 'Sending…';
+    fetch(c.databaseURL + '/' + c.root + '/signups.json', { method: 'POST', body: JSON.stringify({ name: $('name').value.trim(), answers: answers, at: Date.now() }) })
+      .then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        try { localStorage.removeItem(KEY); } catch (e) {}
+        $('form').hidden = true; $('done').hidden = false; window.scrollTo(0, 0); $('msg').textContent = '';
+      })
+      .catch(function () { $('msg').textContent = 'That did not send. Your answers are still here, so please try again.'; })
+      .then(function () { $('send').disabled = false; });
+  });
+  $('again').onclick = function () { $('form').reset(); $('done').hidden = true; $('form').hidden = false; $('name').focus(); };
+})();
+</script>
+</body>
+</html>

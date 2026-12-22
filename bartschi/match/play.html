@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bartschi Match Game</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../../family-match-game/game.css">
+</head>
+<body class="phone">
+<nav id="bar" aria-label="Game controls">
+  <a class="tool" id="home" href="../">← All games</a>
+  <button class="tool" id="qrBtn" hidden>Show QR code</button>
+</nav>
+<main id="phone"><div class="center"><h1>Joining…</h1></div></main>
+<div id="offline" hidden>Offline</div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="../../site-helper.js"></script>
+<script src="../config.js"></script>
+<script src="../../family-match-game/qrcode.js"></script>
+<script src="../../family-match-game/engine.js"></script>
+<script src="../../family-match-game/common.js"></script>
+<script>
+(function () {
+  'use strict';
+  var FM = window.FamilyMatch, esc = UI.esc, avatar = UI.avatar;
+  var el = document.getElementById('phone');
+  var code = (new URLSearchParams(location.search).get('g') || '').toUpperCase();
+  var storage;
+  try { storage = window.localStorage; storage.getItem('x'); }
+  catch (e) { var mem = {}; storage = { getItem: function (k) { return mem[k] || null; }, setItem: function (k, v) { mem[k] = v; }, removeItem: function (k) { delete mem[k]; } }; }
+
+  if (!/^[A-Z]{4}$/.test(code)) {
+    el.innerHTML = '<form class="center" action="play.html"><h1>Join the game</h1><p>Type the 4-letter code from the TV</p>' +
+      '<input class="codein" name="g" maxlength="4" pattern="[A-Za-z]{4}" required autocomplete="off" autocapitalize="characters" aria-label="Game code">' +
+      '<button class="btn">Join</button></form>';
+    return;
+  }
+
+  var db = FM.createDB(window.GAME_CONFIG, null, UI.status);
+  var player = new FM.Player(db, code, storage);
+  var restored = false, sel = null, drawn = '', deadline = 0, clockSeen = '', finalSeen = '', dismissed = '';
+
+  var qrBtn = document.getElementById('qrBtn');
+  qrBtn.hidden = false;
+  qrBtn.addEventListener('click', function () { UI.showJoin(FM.joinUrl(location, code), code); });
+  /* Ask before leaving a game in progress, in case the tap was an accident. */
+  var home = document.getElementById('home');
+  home.addEventListener('click', function (e) {
+    var v = player.view;
+    if (!player.me || !v || (v.phase !== 'round' && v.phase !== 'reveal')) return;
+    e.preventDefault();
+    UI.modal('Leave the game?', '<p>To come back, scan the QR code or enter <b>' + esc(code) + '</b> on the games page.</p>', [
+      { label: 'Stay', cls: 'alt' },
+      { label: 'Leave', run: function () { location.href = home.href; } }
+    ]);
+  });
+
+  function num(n) { return n.toLocaleString('en-US'); }
+  function names() { return (player.pub && player.pub.names) || []; }
+  function secondsLeft() { return Math.max(0, Math.ceil((deadline - Date.now()) / 1000)); }
+  function message(title, text) { return '<div class="center"><h1>' + title + '</h1><p>' + text + '</p></div>'; }
+
+  /* Keep the countdown in step with the host. */
+  function syncClock() {
+    var v = player.view, c = player.clock;
+    if (!v || v.phase !== 'round') return;
+    var rk = v.game + ':' + v.round;
+    var matches = c && c.game === v.game && c.round === v.round;
+    if (clockSeen !== rk) {
+      clockSeen = rk;
+      deadline = Date.now() + (matches ? c.left : FM.ROUND_SECONDS) * 1000;
+    } else if (matches && Math.abs(c.left - secondsLeft()) > 1) {
+      deadline = Date.now() + c.left * 1000;
+    }
+  }
+
+  function nextUnassigned(from) {
+    var n = names().length;
+    for (var i = 1; i <= n; i++) {
+      var j = (from + i) % n;
+      if (!player.assign[FM.key(j)]) return j;
+    }
+    return null;
+  }
+
+  function screen() {
+    var v = player.view, list = names();
+    if (player.missing) return message('Game not found', 'Check the code ' + esc(code) + ' on the TV, or scan the QR code again');
+    if (!player.pub) return message('Joining…', 'Game code ' + esc(code));
+    if (!player.me) {
+      return '<h1>Who are you?</h1><p>Tap your name. If you dropped out, tap it again to rejoin.</p><div class="grid">' + list.map(function (n, i) {
+        var taken = player.pub.joined.indexOf(i) >= 0;
+        return '<button data-act="' + (taken ? 'rejoin' : 'claim') + '"' + (taken ? ' class="taken"' : '') + ' data-i="' + i + '">' + avatar(n) + '<span>' + esc(n) + (taken ? '<small>Already joined</small>' : '') + '</span></button>';
+      }).join('') + '</div>';
+    }
+    var mine = list[player.me.i] || '';
+    if (!v || v.phase === 'lobby' || (v.phase === 'final' && dismissed === 'g' + v.game)) {
+      return '<div class="center">' + avatar(mine) + '<h1>You’re in, ' + esc(mine) + '</h1><p>Waiting for the host to start the game</p>' +
+        '<p><b>' + player.pub.joined.length + '</b> of ' + list.length + ' joined</p></div>';
+    }
+    if (v.phase === 'round') {
+      if (player.locked) return message('Locked in', 'Waiting for everyone else');
+      if (secondsLeft() <= 0) return message('Time is up', 'Look at the big screen');
+      if (sel !== null && !list[sel]) sel = null;
+      var rows = list.map(function (n, i) {
+        var a = player.assign[FM.key(i)];
+        return '<button class="row' + (sel === i ? ' sel' : '') + '" data-act="name" data-i="' + i + '" aria-pressed="' + (sel === i) + '">' + avatar(n) + '<b>' + esc(n) + '</b><span class="a' + (a ? '' : ' empty') + '">' + (a ? esc(a) : 'Tap to match') + '</span></button>';
+      }).join('');
+      var chips = v.pool.map(function (a, i) {
+        return '<button class="chip' + (sel !== null && player.assign[FM.key(sel)] === a ? ' on' : '') + '" data-act="pick" data-i="' + i + '"' + (sel === null ? ' disabled' : '') + '>' + esc(a) + '</button>';
+      }).join('');
+      return '<div class="ph-top"><span>Round ' + (v.round + 1) + ' of ' + v.total + '</span><span class="t" id="time">' + secondsLeft() + '</span></div>' +
+        '<div class="ph-q">' + esc(v.question) + '</div><div class="names">' + rows + '</div>' +
+        '<div class="tray-l">' + (sel === null ? 'Tap a name to change it' : 'Pick the answer for ' + esc(list[sel])) + '</div><div class="tray">' + chips + '</div>' +
+        '<button class="btn" data-act="lock">Lock in answers (' + Object.keys(player.assign).length + ' of ' + list.length + ')</button>';
+    }
+    if (v.phase === 'reveal') {
+      var results = v.rows.map(function (r, i) {
+        return '<div class="row ' + (r.ok ? 'ok' : 'bad') + '"><span class="mark" aria-label="' + (r.ok ? 'Correct' : 'Missed') + '">' + (r.ok ? '✓' : '✗') + '</span>' + avatar(list[i]) + '<b>' + esc(list[i]) + '</b><span class="a">' + esc(r.right) +
+          (r.ok ? '' : '<span class="fix">You said ' + esc(r.yours || 'nothing') + '</span>') + '</span></div>';
+      }).join('');
+      return '<div class="score-card"><div class="big">' + v.correct + ' of ' + list.length + '</div><p>+' + num(v.gained) + ' points, now in place ' + v.place + '</p></div>' +
+        '<div class="names">' + results + '</div><p style="text-align:center">Look at the big screen for the next round</p>';
+    }
+    var medal = ['🏆', '🥈', '🥉'][v.place - 1];
+    return '<div class="center">' + (medal ? '<div class="medal">' + medal + '</div>' : '') + '<p>Final result</p><div class="big">#' + v.place + '</div><h1>' + num(v.points) + ' points</h1><p>Great game, ' + esc(mine) + '</p><button class="btn alt" data-act="again">Play again</button></div>';
+  }
+
+  function render() {
+    var v = player.view;
+    if (v && v.phase === 'round') {
+      var rk = v.game + ':' + v.round;
+      if (render.round !== rk) { render.round = rk; sel = nextUnassigned(-1); drawn = ''; }
+    }
+    var html = screen();
+    /* The countdown changes every second; ignore it when deciding whether to redraw, so taps and scrolling are not disturbed. */
+    var signature = html.replace(/id="time">\d+</, 'id="time"><');
+    if (signature !== drawn) {
+      var names0 = el.querySelector('.names, .grid'), tray0 = el.querySelector('.tray');
+      var keep = { kind: el.getAttribute('data-screen'), n: names0 ? names0.scrollTop : 0, t: tray0 ? tray0.scrollTop : 0 };
+      var kind = player.me ? (v ? v.phase + v.game + ':' + v.round : 'wait') : 'pick';
+      el.innerHTML = html; drawn = signature;
+      el.setAttribute('data-screen', kind);
+      if (keep.kind === kind) {
+        var n1 = el.querySelector('.names, .grid'), t1 = el.querySelector('.tray');
+        if (n1) n1.scrollTop = keep.n;
+        if (t1) t1.scrollTop = keep.t;
+      }
+    }
+    var t = document.getElementById('time');
+    if (t) t.textContent = secondsLeft();
+    if (player.me && v && v.phase === 'final' && finalSeen !== 'g' + v.game) {
+      finalSeen = 'g' + v.game;
+      if (window.sgConfetti) window.sgConfetti();
+    }
+  }
+
+  function failed() { UI.toast('Could not reach the database. Trying again.'); }
+
+  el.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]');
+    if (!b || b.disabled) return;
+    var a = b.getAttribute('data-act'), i = +b.getAttribute('data-i');
+    if (a === 'claim') {
+      b.disabled = true;
+      player.claim(i).then(function (won) {
+        if (!won) UI.toast('That name was just taken');
+        return player.poll();
+      }).catch(failed).then(function () { drawn = ''; render(); });
+      return;
+    }
+    if (a === 'rejoin') {
+      var who = names()[i];
+      UI.modal('Are you ' + who + '?', '<p>Rejoin on this phone. Any other phone using this name will be signed out.</p>', [
+        { label: 'Cancel', cls: 'alt' },
+        { label: 'Yes, rejoin', run: function () {
+          player.takeOver(i).then(function () { return player.poll(); }).catch(failed).then(function () { drawn = ''; render.round = ''; render(); });
+        } }
+      ]);
+      return;
+    }
+    if (a === 'name') sel = i;
+    else if (a === 'pick' && sel !== null) {
+      player.choose(sel, player.view.pool[i]).catch(failed);
+      sel = nextUnassigned(sel);
+      render();
+      var row = el.querySelector('.row.sel');
+      if (row) row.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    else if (a === 'lock') player.lock().catch(failed);
+    else if (a === 'again') dismissed = 'g' + player.view.game;
+    render();
+  });
+
+  UI.every(function () {
+    var first = restored ? Promise.resolve() : player.restore().then(function () { restored = true; });
+    return first.then(function () { return player.poll(); }).then(function () {
+      if (player.removed) { player.removed = false; UI.toast('You were signed out of that name. Tap your name to rejoin.'); return player.poll(); }
+    }).then(function () { syncClock(); render(); });
+  });
+  setInterval(function () { if (player.view && player.view.phase === 'round') render(); }, 250);
+})();
+</script>
+</body>
+</html>

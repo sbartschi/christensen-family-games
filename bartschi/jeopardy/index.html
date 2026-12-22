@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bartschi Family Jeopardy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: dark;
+    --deep:#07222C;
+    --pacific:#0B2F3A;
+    --tile:#12586B;
+    --tile-hi:#1A7591;
+    --sunset:#FF9A3D;
+    --sand:#FBF1DC;
+    --hibiscus:#E8527A;
+    --kelp:#2FA37C;
+    --ink:#10242B;
+    --display:'Bungee','Arial Black',Impact,sans-serif;
+    --body:'Figtree','Trebuchet MS','Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;}
+  body{
+    font-family:var(--body);
+    background:var(--deep);
+    color:var(--sand);
+    min-height:100vh;
+    line-height:1.4;
+  }
+  button{font-family:inherit; cursor:pointer;}
+  button:focus-visible, select:focus-visible, input:focus-visible{
+    outline:3px solid var(--sunset); outline-offset:2px;
+  }
+  [hidden]{display:none !important;}
+
+  /* ---------- Setup ---------- */
+  #setup{
+    min-height:calc(100vh - var(--sg-top, 0px)); display:flex; align-items:center; justify-content:center; padding:24px;
+    background:
+      linear-gradient(180deg, #F7A14A 0%, #E8527A 34%, #0B2F3A 34.2%, #07222C 100%);
+  }
+  .setupCard{
+    width:100%; max-width:560px; background:var(--sand); color:var(--ink);
+    border-radius:6px; padding:32px 28px; box-shadow:0 18px 0 rgba(0,0,0,.25);
+  }
+  .setupCard h1{
+    font-family:var(--display); font-weight:400; font-size:clamp(30px,7vw,46px);
+    line-height:1.02; margin:0 0 10px; color:var(--pacific);
+  }
+  .setupCard p{margin:0 0 22px; font-size:16px;}
+  .field{margin-bottom:16px;}
+  .field label{display:block; font-weight:700; font-size:14px; margin-bottom:6px;}
+  .field select, .field input{
+    width:100%; padding:11px 12px; font:inherit; font-size:16px; color:var(--ink);
+    background:#fff; border:2px solid var(--pacific); border-radius:4px;
+  }
+  #teamNames{display:grid; gap:8px;}
+  .bigBtn{
+    width:100%; margin-top:8px; padding:14px 16px; border:none; border-radius:4px;
+    background:var(--pacific); color:var(--sand);
+    font-family:var(--display); font-size:20px; letter-spacing:.5px;
+  }
+  .bigBtn:hover{background:var(--tile);}
+
+  /* ---------- Game ---------- */
+  #game{padding:14px clamp(10px,2vw,24px) 28px;}
+  .topBar{display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; justify-content:space-between; margin-bottom:12px;}
+  .gameTitle{font-family:var(--display); font-size:clamp(18px,2.4vw,26px); color:var(--sunset); margin:0; font-weight:400;}
+  .tabs, .utils{display:flex; flex-wrap:wrap; gap:8px;}
+  .tab{
+    padding:9px 16px; border-radius:4px; border:2px solid var(--tile-hi);
+    background:transparent; color:var(--sand); font-weight:700; font-size:15px;
+  }
+  .tab[aria-pressed="true"]{background:var(--sunset); border-color:var(--sunset); color:var(--ink);}
+  .util{
+    padding:9px 12px; border-radius:4px; border:2px solid rgba(251,241,220,.35);
+    background:transparent; color:var(--sand); font-weight:600; font-size:14px;
+  }
+  .util[aria-pressed="true"]{background:var(--hibiscus); border-color:var(--hibiscus);}
+  .util.gold{background:var(--sunset); border-color:var(--sunset); color:var(--ink); font-weight:800;}
+  .util:hover, .tab:hover{border-color:var(--sand);}
+
+  .fixBanner{
+    background:var(--hibiscus); color:#fff; font-weight:700; padding:9px 12px;
+    border-radius:4px; margin-bottom:12px; font-size:15px;
+  }
+
+  .scores{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px;}
+  .team{
+    flex:1 1 150px; background:var(--pacific); border-left:6px solid var(--sunset);
+    border-radius:4px; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:8px;
+  }
+  .teamName{font-weight:700; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .teamScore{font-family:var(--display); font-size:24px; color:var(--sand); line-height:1.1;}
+  .teamScore.neg{color:var(--hibiscus);}
+  .nudge{display:flex; flex-direction:column; gap:4px;}
+  .nudge button{
+    width:34px; height:26px; border-radius:4px; border:1px solid rgba(251,241,220,.35);
+    background:transparent; color:var(--sand); font-size:12px; line-height:1;
+  }
+  .nudge button:hover{background:var(--tile);}
+
+  .boardWrap{overflow-x:auto; padding-bottom:6px;}
+  .board{
+    display:grid; gap:6px; min-width:100%;
+    grid-template-columns:repeat(var(--cols), minmax(118px, 1fr));
+  }
+  .cat{
+    background:var(--pacific); border-bottom:5px solid var(--sunset); border-radius:4px 4px 0 0;
+    padding:10px 6px; text-align:center; min-height:74px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  }
+  .catName{font-weight:800; font-size:clamp(13px,1.25vw,17px); line-height:1.15;}
+  .catSub{font-size:12px; opacity:.8; line-height:1.2;}
+  .tile{
+    min-height:clamp(58px,9.5vh,96px); border:none; border-radius:4px;
+    background:var(--tile); color:var(--sunset);
+    font-family:var(--display); font-size:clamp(20px,2.6vw,34px);
+    transition:background .12s ease;
+  }
+  .tile:hover{background:var(--tile-hi);}
+  .tile.used{background:#0A2A34; color:rgba(251,241,220,.16);}
+  .tile.used:hover{background:#0D323E;}
+  .blank{background:transparent;}
+
+  /* ---------- Clue ---------- */
+  #clue{
+    position:fixed; inset:0; background:rgba(4,18,24,.94);
+    display:flex; align-items:flex-start; justify-content:center; overflow-y:auto; padding:16px;
+    z-index:20;
+  }
+  .card{
+    width:100%; max-width:980px; background:var(--sand); color:var(--ink);
+    border-radius:6px; padding:clamp(16px,3vw,30px); margin:auto;
+  }
+  .cardHead{display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:12px; flex-wrap:wrap;}
+  .cardCat{font-weight:800; font-size:18px; color:var(--pacific);}
+  .cardVal{font-family:var(--display); font-size:28px; color:#C2560A;}
+  .photo{margin:0 0 14px; text-align:center;}
+  .photo img{max-width:100%; max-height:46vh; border-radius:4px; display:inline-block; background:#fff;}
+  .photoMissing{
+    border:3px dashed var(--tile); border-radius:4px; padding:22px 14px; color:var(--pacific);
+    font-size:15px; background:#fff8e8;
+  }
+  .photoMissing b{display:block; font-size:16px; margin-bottom:4px;}
+  .q{font-size:clamp(22px,3.2vw,36px); font-weight:700; line-height:1.2; margin:0 0 16px; max-width:28ch;}
+  .q.long{max-width:36ch; font-size:clamp(20px,2.6vw,30px);}
+  .showBtn{
+    padding:12px 18px; border:none; border-radius:4px; background:var(--pacific); color:var(--sand);
+    font-weight:800; font-size:17px;
+  }
+  .answer{
+    background:var(--pacific); color:var(--sand); border-radius:4px; padding:14px 16px; margin-bottom:16px;
+    border-left:8px solid var(--sunset);
+  }
+  .answer .a{font-size:clamp(20px,2.8vw,30px); font-weight:800; line-height:1.2;}
+  .answer .n{font-size:15px; margin-top:6px; opacity:.9;}
+  .award{display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); margin:16px 0;}
+  .awardRow{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    border:2px solid rgba(16,36,43,.2); border-radius:4px; padding:8px 10px; background:#fff;
+  }
+  .awardRow span{font-weight:700; font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .awardRow div{display:flex; gap:6px; flex:none;}
+  .right, .wrong{border:none; border-radius:4px; padding:8px 10px; font-weight:800; font-size:14px; color:#fff;}
+  .right{background:var(--kelp);}
+  .wrong{background:var(--hibiscus);}
+  .cardFoot{display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; border-top:2px solid rgba(16,36,43,.15); padding-top:14px;}
+  .doneBtn{padding:12px 18px; border:none; border-radius:4px; background:#C2560A; color:#fff; font-weight:800; font-size:16px;}
+  .backBtn{padding:12px 14px; border:2px solid var(--pacific); border-radius:4px; background:transparent; color:var(--pacific); font-weight:700; font-size:15px;}
+  .log{font-size:14px; min-height:20px; color:var(--pacific); font-weight:600;}
+
+  /* ---------- Final standings ---------- */
+  #finalOverlay{
+    position:fixed; inset:0; background:rgba(4,18,24,.94); z-index:30;
+    display:flex; align-items:flex-start; justify-content:center; overflow-y:auto; padding:16px;
+  }
+  .finalCard{
+    width:100%; max-width:720px; background:var(--sand); color:var(--ink);
+    border-radius:6px; padding:clamp(18px,3vw,32px); margin:auto;
+  }
+  .finalCard h2{font-family:var(--display); font-weight:400; font-size:clamp(28px,5vw,44px); margin:0 0 6px; color:var(--pacific);}
+  .finalCard p{margin:0 0 16px; font-weight:600;}
+  .standings{list-style:none; margin:0 0 18px; padding:0; display:grid; gap:8px;}
+  .stand{
+    display:flex; align-items:center; gap:12px; background:#fff;
+    border:2px solid rgba(16,36,43,.2); border-radius:4px; padding:10px 14px;
+  }
+  .stand .medal{font-size:28px; width:40px; text-align:center; font-family:var(--display);}
+  .stand .nm{font-weight:800; font-size:20px; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis;}
+  .stand .sc{font-family:var(--display); font-size:26px; color:#C2560A;}
+  .stand.r1{background:var(--sunset); border-color:var(--sunset);}
+  .stand.r1 .sc{color:var(--ink);}
+
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important;} }
+</style>
+</head>
+<body>
+
+<!-- ============ Setup ============ -->
+<div id="setup">
+  <div class="setupCard">
+    <h1>Bartschi Family Jeopardy</h1>
+    <p>Two rounds built from the family sign-up answers. Pick your teams and play.</p>
+    <div class="field">
+      <label for="numTeams">Number of teams</label>
+      <select id="numTeams">
+        <option value="2">2 teams</option>
+        <option value="3" selected>3 teams</option>
+        <option value="4">4 teams</option>
+        <option value="5">5 teams</option>
+        <option value="6">6 teams</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Team names</label>
+      <div id="teamNames"></div>
+    </div>
+    <p id="loadMsg" role="status">Loading the family answers…</p>
+    <button class="bigBtn" id="startBtn" disabled>Start game</button>
+  </div>
+</div>
+
+<!-- ============ Game ============ -->
+<div id="game" hidden>
+  <div class="topBar">
+    <h1 class="gameTitle">Bartschi Family Jeopardy</h1>
+    <div class="tabs" id="tabs"></div>
+    <div class="utils">
+      <button class="util gold" id="finalBtn">Final standings</button>
+      <button class="util" id="fixBtn" aria-pressed="false">Fix tile marks</button>
+      <button class="util" id="resetBtn">Reset board</button>
+      <button class="util" id="newBtn">New game</button>
+    </div>
+  </div>
+  <div class="fixBanner" id="fixBanner" hidden>Fix mode is on: tap any tile to flip it between used and unused. Tap “Fix tile marks” again when finished.</div>
+  <div class="scores" id="scores"></div>
+  <div class="boardWrap"><div class="board" id="board"></div></div>
+</div>
+
+<!-- ============ Clue ============ -->
+<div id="clue" hidden role="dialog" aria-modal="true" aria-labelledby="clueCat">
+  <div class="card">
+    <div class="cardHead">
+      <div class="cardCat" id="clueCat"></div>
+      <div class="cardVal" id="clueVal"></div>
+    </div>
+    <div class="photo" id="cluePhoto" hidden></div>
+    <p class="q" id="clueQ"></p>
+    <button class="showBtn" id="showBtn">Show answer</button>
+    <div class="answer" id="clueAnswer" hidden>
+      <div class="a" id="clueA"></div>
+      <div class="n" id="clueN"></div>
+    </div>
+    <div class="award" id="award"></div>
+    <div class="log" id="log" aria-live="polite"></div>
+    <div class="cardFoot">
+      <button class="backBtn" id="backBtn">Back without marking</button>
+      <button class="doneBtn" id="doneBtn">Done, mark as used</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Final standings ============ -->
+<div id="finalOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="finalTitle">
+  <div class="finalCard">
+    <h2 id="finalTitle">Final standings</h2>
+    <p>Thanks for playing, everyone</p>
+    <ol class="standings" id="standings"></ol>
+    <button class="doneBtn" id="finalClose">Back to the board</button>
+  </div>
+</div>
+
+<script src="../../site-helper.js"></script>
+<script src="../config.js"></script>
+<script src="../questions.js"></script>
+<script src="../roster.js"></script>
+<script>
+/* Clues are built from the sign-up answers: one category per question. */
+const IMG_DIR = '';
+let GAME = { rounds: [] };
+function hash(t){ let h = 7; for(const ch of t) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
+function buildGame(data){
+  const cats = data.questions.map((question, q) => {
+    const who = new Map();
+    data.people.forEach(p => { const v = p.a[q]; if(v === '(no answer)') return; if(!who.has(v)) who.set(v, []); who.get(v).push(p.n); });
+    const picks = [...who.keys()].sort((x, y) => hash(q + x) - hash(q + y)).slice(0, 5)
+      .sort((x, y) => who.get(y).length - who.get(x).length);
+    return { name: window.FAMILY_QUESTIONS[q].label.replace('you were', 'they were').replace('you would live if not where you are now', 'they would move'), sub: 'Name the person',
+      clues: picks.map(v => ({ q: question + ': ' + v + '. Who is it?', a: who.get(v).join(', '), note: who.get(v).length > 1 ? 'Any one of these names counts' : '' })) };
+  });
+  return { rounds: [ { name: 'Round 1', base: 100, categories: cats.slice(0, 5) }, { name: 'Round 2', base: 200, categories: cats.slice(5) } ] };
+}
+
+/* =====================================================================
+   GAME ENGINE: no need to edit below this line
+   ===================================================================== */
+const SAVE_KEY = 'bartschiJeopardyV1';
+const $ = id => document.getElementById(id);
+let state = { teams: [], used: {}, round: 0, started: false };
+let fixMode = false;
+let open = null; // {r,c,i,value}
+
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }catch(e){} }
+function load(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(!raw) return false;
+    const s = JSON.parse(raw);
+    if(s && Array.isArray(s.teams) && s.teams.length && s.started){ state = s; return true; }
+  }catch(e){}
+  return false;
+}
+function money(n){ return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US'); }
+function key(r,c,i){ return r + '-' + c + '-' + i; }
+
+/* ----- setup ----- */
+function drawNameFields(){
+  const n = +$('numTeams').value, box = $('teamNames');
+  const old = [...box.querySelectorAll('input')].map(x => x.value);
+  box.innerHTML = '';
+  for(let i = 0; i < n; i++){
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.maxLength = 24;
+    inp.value = old[i] || ('Team ' + (i + 1));
+    inp.setAttribute('aria-label', 'Team ' + (i + 1) + ' name');
+    box.appendChild(inp);
+  }
+}
+function startGame(){
+  const names = [...$('teamNames').querySelectorAll('input')].map((x, i) => x.value.trim() || ('Team ' + (i + 1)));
+  state = { teams: names.map(n => ({ name: n, score: 0 })), used: {}, round: 0, started: true };
+  save(); showGame();
+}
+function showGame(){
+  $('setup').hidden = true; $('game').hidden = false;
+  drawTabs(); drawScores(); drawBoard();
+}
+
+/* ----- top bar ----- */
+function drawTabs(){
+  const t = $('tabs'); t.innerHTML = '';
+  GAME.rounds.forEach((rd, r) => {
+    const b = document.createElement('button');
+    b.className = 'tab'; b.textContent = rd.name;
+    b.setAttribute('aria-pressed', String(state.round === r));
+    b.onclick = () => { state.round = r; save(); drawTabs(); drawBoard(); };
+    t.appendChild(b);
+  });
+}
+function drawScores(){
+  const s = $('scores'); s.innerHTML = '';
+  state.teams.forEach((tm, i) => {
+    const d = document.createElement('div'); d.className = 'team';
+    const left = document.createElement('div'); left.style.minWidth = '0';
+    const nm = document.createElement('div'); nm.className = 'teamName'; nm.textContent = tm.name;
+    const sc = document.createElement('div'); sc.className = 'teamScore' + (tm.score < 0 ? ' neg' : ''); sc.textContent = money(tm.score);
+    left.append(nm, sc);
+    const nud = document.createElement('div'); nud.className = 'nudge';
+    const up = document.createElement('button'); up.textContent = '▲'; up.setAttribute('aria-label', 'Add 100 to ' + tm.name);
+    const dn = document.createElement('button'); dn.textContent = '▼'; dn.setAttribute('aria-label', 'Take 100 from ' + tm.name);
+    up.onclick = () => { state.teams[i].score += 100; save(); drawScores(); };
+    dn.onclick = () => { state.teams[i].score -= 100; save(); drawScores(); };
+    nud.append(up, dn);
+    d.append(left, nud); s.appendChild(d);
+  });
+}
+
+/* ----- board ----- */
+function drawBoard(){
+  const rd = GAME.rounds[state.round], r = state.round, b = $('board');
+  b.innerHTML = '';
+  b.style.setProperty('--cols', rd.categories.length);
+  rd.categories.forEach(cat => {
+    const h = document.createElement('div'); h.className = 'cat';
+    const n = document.createElement('div'); n.className = 'catName'; n.textContent = cat.name;
+    h.appendChild(n);
+    if(cat.sub){ const s = document.createElement('div'); s.className = 'catSub'; s.textContent = cat.sub; h.appendChild(s); }
+    b.appendChild(h);
+  });
+  const rows = Math.max(...rd.categories.map(c => c.clues.length));
+  for(let i = 0; i < rows; i++){
+    rd.categories.forEach((cat, c) => {
+      if(!cat.clues[i]){ const e = document.createElement('div'); e.className = 'blank'; b.appendChild(e); return; }
+      const value = rd.base * (i + 1);
+      const t = document.createElement('button');
+      const used = !!state.used[key(r, c, i)];
+      t.className = 'tile' + (used ? ' used' : '');
+      t.textContent = '$' + value;
+      t.setAttribute('aria-label', cat.name + ' for $' + value + (used ? ', used' : ''));
+      t.onclick = () => {
+        if(fixMode){
+          if(state.used[key(r, c, i)]) delete state.used[key(r, c, i)]; else state.used[key(r, c, i)] = true;
+          save(); drawBoard();
+        } else openClue(r, c, i, value);
+      };
+      b.appendChild(t);
+    });
+  }
+}
+
+/* ----- clue ----- */
+function openClue(r, c, i, value){
+  const cat = GAME.rounds[r].categories[c], clue = cat.clues[i];
+  open = { r, c, i, value };
+  $('clueCat').textContent = cat.name + (cat.sub ? ': ' + cat.sub : '');
+  $('clueVal').textContent = '$' + value;
+  const q = $('clueQ'); q.textContent = clue.q; q.className = 'q' + (clue.q.length > 90 ? ' long' : '');
+  $('clueA').textContent = clue.a;
+  $('clueN').textContent = clue.note || '';
+  $('clueN').hidden = !clue.note;
+  $('clueAnswer').hidden = true; $('showBtn').hidden = false; $('log').textContent = '';
+
+  const ph = $('cluePhoto'); ph.innerHTML = ''; ph.hidden = !clue.img;
+  if(clue.img){
+    const img = new Image();
+    img.alt = 'Photo clue';
+    img.onerror = () => {
+      ph.innerHTML = '';
+      const m = document.createElement('div'); m.className = 'photoMissing';
+      const t = document.createElement('b'); t.textContent = 'Photo not added yet';
+      const d = document.createElement('div'); d.textContent = 'Save a photo as ' + IMG_DIR + clue.img + (clue.find ? ' showing: ' + clue.find : '');
+      m.append(t, d); ph.appendChild(m);
+    };
+    img.src = IMG_DIR + clue.img;
+    ph.appendChild(img);
+  }
+
+  const aw = $('award'); aw.innerHTML = '';
+  state.teams.forEach((tm, ti) => {
+    const row = document.createElement('div'); row.className = 'awardRow';
+    const nm = document.createElement('span'); nm.textContent = tm.name;
+    const btns = document.createElement('div');
+    const ok = document.createElement('button'); ok.className = 'right'; ok.textContent = 'Right';
+    const no = document.createElement('button'); no.className = 'wrong'; no.textContent = 'Wrong';
+    ok.setAttribute('aria-label', tm.name + ' got it right, add $' + value);
+    no.setAttribute('aria-label', tm.name + ' got it wrong, take $' + value);
+    ok.onclick = () => score(ti, value);
+    no.onclick = () => score(ti, -value);
+    btns.append(ok, no); row.append(nm, btns); aw.appendChild(row);
+  });
+
+  $('clue').hidden = false;
+  $('showBtn').focus();
+}
+function score(ti, delta){
+  state.teams[ti].score += delta; save(); drawScores();
+  $('log').textContent = state.teams[ti].name + (delta > 0 ? ' gains ' : ' loses ') + money(Math.abs(delta)) + '; now at ' + money(state.teams[ti].score);
+}
+function closeClue(mark){
+  if(open && mark){ state.used[key(open.r, open.c, open.i)] = true; save(); }
+  open = null; $('clue').hidden = true; drawBoard();
+}
+
+/* ----- final standings ----- */
+function showFinal(){
+  if(open){ open = null; $('clue').hidden = true; }
+  const list = $('standings'); list.innerHTML = '';
+  const sorted = state.teams.map(t => ({ name: t.name, score: t.score })).sort((a, b) => b.score - a.score);
+  let rank = 0, prev = null;
+  sorted.forEach((t, i) => {
+    if(t.score !== prev){ rank = i + 1; prev = t.score; }
+    const li = document.createElement('li'); li.className = 'stand' + (rank === 1 ? ' r1' : '');
+    const medal = document.createElement('span'); medal.className = 'medal';
+    medal.textContent = rank === 1 ? '🏆' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : String(rank);
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = t.name;
+    const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = money(t.score);
+    li.append(medal, nm, sc); list.appendChild(li);
+  });
+  $('finalOverlay').hidden = false;
+  $('finalClose').focus();
+  if(window.sgConfetti) window.sgConfetti();
+}
+function closeFinal(){ $('finalOverlay').hidden = true; }
+
+/* ----- wiring ----- */
+$('numTeams').onchange = drawNameFields;
+$('startBtn').onclick = startGame;
+$('showBtn').onclick = () => { $('clueAnswer').hidden = false; $('showBtn').hidden = true; };
+$('doneBtn').onclick = () => closeClue(true);
+$('backBtn').onclick = () => closeClue(false);
+$('finalBtn').onclick = showFinal;
+$('finalClose').onclick = closeFinal;
+$('fixBtn').onclick = () => {
+  fixMode = !fixMode;
+  $('fixBtn').setAttribute('aria-pressed', String(fixMode));
+  $('fixBanner').hidden = !fixMode;
+};
+$('resetBtn').onclick = () => {
+  if(confirm('Clear every used tile in both rounds? Scores stay as they are.')){ state.used = {}; save(); drawBoard(); }
+};
+$('newBtn').onclick = () => {
+  if(confirm('Start a new game? This clears teams, scores, and tile marks.')){
+    state = { teams: [], used: {}, round: 0, started: false }; save();
+    $('game').hidden = true; $('setup').hidden = false; drawNameFields();
+  }
+};
+document.addEventListener('keydown', e => {
+  if(e.key !== 'Escape') return;
+  if(!$('finalOverlay').hidden) closeFinal();
+  else if(!$('clue').hidden) closeClue(false);
+});
+
+drawNameFields();
+window.Roster.load().then(data => {
+  if(data.people.length < 2){ $('loadMsg').textContent = data.people.length + ' signed up so far. At least 2 are needed.'; return; }
+  GAME = buildGame(data);
+  $('loadMsg').textContent = data.people.length + ' family members signed up';
+  $('startBtn').disabled = false;
+  if(load()) showGame();
+}).catch(() => { $('loadMsg').textContent = 'Could not load the answers. Refresh to try again.'; });
+</script>
+</body>
+</html>

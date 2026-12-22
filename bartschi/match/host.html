@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en" class="host">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bartschi Match Game: host</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../../family-match-game/game.css">
+</head>
+<body>
+<main id="host"><h1 class="h-title">Bartschi family match game</h1><p class="h-sub">Setting up the game…</p></main>
+<nav id="hostTools" aria-label="Game controls">
+  <button class="tool" id="endBtn" hidden>Back to lobby</button>
+  <button class="tool" id="qrBtn" hidden>Show QR code</button>
+</nav>
+<div id="offline" hidden>Offline</div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="../../site-helper.js"></script>
+<script src="../config.js"></script>
+<script src="../questions.js"></script>
+<script src="../roster.js"></script>
+<script src="../../family-match-game/qrcode.js"></script>
+<script src="../../family-match-game/engine.js"></script>
+<script src="../../family-match-game/common.js"></script>
+<script>
+window.Roster.load().then(function (loaded) {
+  'use strict';
+  if (loaded.people.length < 2) {
+    document.getElementById('host').innerHTML = '<h1 class="h-title">Not enough answers yet</h1><p class="h-sub">' + loaded.people.length + ' signed up. At least 2 are needed. Refresh this page after more people send the form.</p>';
+    return;
+  }
+  var FM = window.FamilyMatch, esc = UI.esc, avatar = UI.avatar;
+  var data = loaded, el = document.getElementById('host');
+  var db = FM.createDB(window.GAME_CONFIG, null, UI.status);
+  var host = new FM.Host(data, db, { storage: { getItem: function (k) { return localStorage.getItem('bartschi:' + k); }, setItem: function (k, v) { localStorage.setItem('bartschi:' + k, v); } }, onChange: render });
+  var shownPhase = '';
+
+  function num(n) { return n.toLocaleString('en-US'); }
+  function lockedText() {
+    var joined = host.joined();
+    var n = joined.filter(function (i) { return host.S.locks[FM.key(i)]; }).length;
+    return n + ' of ' + joined.length + ' locked in';
+  }
+  function foot(act, label, extra) {
+    return '<div class="hfoot">' + (extra || '') + '<button class="btn gold" data-act="' + act + '">' + label + '</button></div>';
+  }
+
+  function lobby() {
+    var S = host.S, url = FM.joinUrl(location, host.code), joined = host.joined();
+    var bots = joined.filter(function (i) { return host.claims[FM.key(i)].bot; });
+    var chips = data.people.map(function (p, i) {
+      var c = host.claims[FM.key(i)];
+      return '<div class="pl' + (c ? ' in' : '') + '">' + avatar(p.n) + '<span>' + esc(p.n) + (c && c.bot ? '<small>Practice</small>' : '') + '</span>' +
+        (c ? '<button data-act="remove" data-i="' + i + '" aria-label="Remove ' + esc(p.n) + '">×</button>' : '') + '</div>';
+    }).join('');
+    return '<div><h1 class="h-title">Bartschi family match game</h1><p class="h-sub">Scan the code with your phone, then tap your name</p></div>' +
+      '<div class="lobby"><div><div class="qrbox" id="qr" data-url="' + esc(url) + '">' + UI.qrSvg(url) + '</div>' +
+      '<div class="code">Game code <b id="code">' + esc(host.code) + '</b></div>' +
+      '<div class="url">Or open <a id="joinLink" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(url) + '</a></div>' +
+      '<button class="seg" data-act="newcode">New game code</button></div>' +
+      '<div><p class="h-sub" style="margin-bottom:.6rem">' + joined.length + ' of ' + data.people.length + ' family members joined</p><div class="players">' + chips + '</div></div></div>' +
+      '<div class="opts"><span class="lab">Rounds</span>' + [5, 8, 12].map(function (n) {
+        return '<button class="seg" data-act="rounds" data-n="' + n + '" aria-pressed="' + (S.rounds === n) + '">' + n + '</button>';
+      }).join('') +
+      (joined.length < data.people.length ? '<button class="seg" data-act="bots">Practice players</button>' : '') +
+      (bots.length ? '<button class="seg" data-act="clearbots">Remove practice players</button>' : '') + '</div>' +
+      '<div class="hfoot"><span class="hint">' + (joined.length ? 'Start when everyone is in' : 'Waiting for players to join') + '</span>' +
+      '<button class="btn gold" data-act="start"' + (joined.length ? '' : ' disabled') + '>Start game</button></div>';
+  }
+  function round() {
+    var S = host.S, q = S.order[S.r], left = host.secondsLeft();
+    return '<div class="hbar"><span class="pill">Round ' + (S.r + 1) + ' of ' + S.order.length + '</span><span class="pill" id="locks">' + lockedText() + '</span><span class="timer" id="time">' + left + '</span></div>' +
+      '<div class="bar"><i id="bar" style="width:' + (left / FM.ROUND_SECONDS * 100) + '%"></i></div>' +
+      '<div><p class="h-sub">Match each family member to their answer</p><h2 class="q-big">' + esc(data.questions[q]) + '</h2></div>' +
+      '<div><p class="h-sub" style="margin-bottom:.6rem">Possible answers</p><div class="pool">' + FM.pool(data, q).map(function (a) { return '<span>' + esc(a) + '</span>'; }).join('') + '</div></div>';
+  }
+  function reveal() {
+    var S = host.S, q = S.order[S.r];
+    var groups = FM.pool(data, q).map(function (a) {
+      var names = data.people.filter(function (p) { return p.a[q] === a; }).map(function (p) {
+        return '<span class="nm">' + esc(p.n) + (p.ph && p.ph.indexOf(q) >= 0 ? ' (placeholder)' : '') + '</span>';
+      }).join('');
+      return '<div class="grp"><b>' + esc(a) + '</b>' + names + '</div>';
+    }).join('');
+    var top = host.board().slice(0, 6).map(function (b, i) {
+      return '<li><span class="rank">' + (i + 1) + '</span>' + avatar(b.n) + esc(b.n) + '<span class="pts">' + num(b.pts) + '<small>+' + num(b.gained) + '</small></span></li>';
+    }).join('');
+    return '<div class="hbar"><span class="pill">Round ' + (S.r + 1) + ' of ' + S.order.length + ' results</span></div>' +
+      '<h2 class="q-big" style="font-size:2.4rem">' + esc(data.questions[q]) + '</h2>' +
+      '<div class="reveal"><div class="groups">' + groups + '</div><div><p class="h-sub" style="margin-bottom:.5rem">Leaderboard</p><ul class="lb">' + top + '</ul></div></div>' +
+      foot('next', S.r + 1 >= S.order.length ? 'See final scores' : 'Next round');
+  }
+  function final() {
+    var b = host.board(), spots = [[1, 'p2', '🥈'], [0, 'p1', '🏆'], [2, 'p3', '🥉']];
+    var podium = spots.filter(function (s) { return b[s[0]]; }).map(function (s) {
+      var x = b[s[0]];
+      return '<div class="st ' + s[1] + '"><div class="medal">' + s[2] + '</div><div class="nm">' + esc(x.n) + '</div><div>' + num(x.pts) + '</div></div>';
+    }).join('');
+    var rest = b.slice(3).map(function (x, i) {
+      return '<li><span class="rank">' + (i + 4) + '</span>' + avatar(x.n) + esc(x.n) + '<span class="pts">' + num(x.pts) + '</span></li>';
+    }).join('');
+    return '<div><h1 class="h-title">Final scores</h1><p class="h-sub">Thanks for playing, gang</p></div><div class="podium">' + podium + '</div><ul class="lb rest">' + rest + '</ul>' + foot('again', 'Play again');
+  }
+  function render() {
+    if (!host.S) return;
+    var phase = host.S.phase;
+    el.innerHTML = { lobby: lobby, round: round, reveal: reveal, final: final }[phase]();
+    if (phase === 'final' && shownPhase !== 'final' && window.sgConfetti) window.sgConfetti();
+    shownPhase = phase;
+    document.getElementById('qrBtn').hidden = false;
+    document.getElementById('endBtn').hidden = phase === 'lobby';
+  }
+  function failed() { UI.toast('Could not reach the database. Trying again.'); }
+
+  document.getElementById('qrBtn').addEventListener('click', function () {
+    UI.showJoin(FM.joinUrl(location, host.code), host.code);
+  });
+  document.getElementById('endBtn').addEventListener('click', function () {
+    UI.modal('Go back to the lobby?', '<p>This ends the current game and clears the scores. Players stay joined.</p>', [
+      { label: 'Keep playing', cls: 'alt' },
+      { label: 'End game', run: function () { host.endGame().catch(failed); } }
+    ]);
+  });
+  /* Ask before leaving a game in progress. The game is saved, so the host can come back to it. */
+  var home = document.getElementById('sgHome');
+  if (home) home.addEventListener('click', function (e) {
+    if (!host.S || (host.S.phase !== 'round' && host.S.phase !== 'reveal')) return;
+    e.preventDefault();
+    UI.modal('Leave the host screen?', '<p>The game is saved. Open “Host a game” again on this device to pick it up. The round timer keeps running.</p>', [
+      { label: 'Stay', cls: 'alt' },
+      { label: 'Go to all games', run: function () { location.href = home.href; } }
+    ]);
+  });
+  function tick() {
+    var t = document.getElementById('time');
+    if (!t) return;
+    var left = host.secondsLeft();
+    t.textContent = left;
+    t.classList.toggle('low', left <= 10);
+    document.getElementById('bar').style.width = (left / FM.ROUND_SECONDS * 100) + '%';
+  }
+
+  el.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]');
+    if (!b || b.disabled) return;
+    var a = b.getAttribute('data-act'), p;
+    if (a === 'newcode') {
+      var real = host.joined().some(function (i) { return !host.claims[FM.key(i)].bot; });
+      if (real && !window.confirm('A new code removes the players who joined. They will need to scan again. Continue?')) return;
+      p = host.newGameCode();
+    }
+    else if (a === 'rounds') p = host.setRounds(+b.getAttribute('data-n'));
+    else if (a === 'bots') p = host.addBots(4);
+    else if (a === 'clearbots') p = Promise.all(host.joined().filter(function (i) { return host.claims[FM.key(i)].bot; }).map(function (i) { return host.remove(i); }));
+    else if (a === 'remove') p = host.remove(+b.getAttribute('data-i'));
+    else if (a === 'start') p = host.start();
+    else if (a === 'next') p = host.next();
+    else if (a === 'again') p = host.playAgain();
+    if (p) { b.disabled = true; p.catch(function () { b.disabled = false; UI.toast('Could not reach the database. Trying again.'); }); }
+  });
+
+  UI.every(function () {
+    return (host.S ? host.poll() : host.init()).then(tick);
+  });
+  setInterval(tick, 250);
+}).catch(function () {
+  document.getElementById('host').innerHTML = '<h1 class="h-title">Could not load the answers</h1><p class="h-sub">Check the connection and refresh this page</p>';
+});
+</script>
+</body>
+</html>
