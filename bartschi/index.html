@@ -106,6 +106,12 @@
 </header>
 
 <main>
+  <section class="join" aria-labelledby="qrTitle" style="margin:0 0 22px;justify-items:center;text-align:center">
+    <h2 id="qrTitle">Add your answers</h2>
+    <p>Scan with your phone camera and answer 10 quick questions</p>
+    <div id="signupQr" role="img" aria-label="QR code for the sign-up form" style="width:min(280px,100%);background:#fff;border-radius:8px"></div>
+    <p><a href="signup/" style="color:var(--pacific)">Or tap here to fill it out</a></p>
+  </section>
   <p><a class="btn primary" href="signup/">New here? Fill out your answers</a> <a class="btn ghost" href="../">Christensen games</a></p>
   <section class="filters" aria-label="Filter games">
     <div class="group" role="group" aria-label="Game length">
@@ -186,6 +192,14 @@
   <footer>Tip: after updating the site, do a hard refresh (Ctrl+Shift+R, or Cmd+Shift+R on a Mac) so your browser loads the newest version</footer>
 </main>
 
+<script src="../family-match-game/qrcode.js"></script>
+<script>
+(function(){
+  var q = window.qrcode(0, 'M');
+  q.addData(new URL('signup/', location.href).href); q.make();
+  document.getElementById('signupQr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
+})();
+</script>
 <script src="config.js"></script>
 <script>
 (function(){
