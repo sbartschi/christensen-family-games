@@ -23,7 +23,8 @@
         return spelling[i][same] || (spelling[i][same] = v);
       }) };
     });
-    return { questions: questions.map(function (q) { return q.game; }), people: people };
+    var ideas = list.map(function (s) { return clean(s.suggestion); }).filter(function (v, i, all) { return v && all.indexOf(v) === i; });
+    return { questions: questions.map(function (q) { return q.game; }), people: people, suggestions: ideas };
   }
   function load() {
     var c = root.GAME_CONFIG;

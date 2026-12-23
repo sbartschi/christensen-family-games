@@ -24,11 +24,14 @@
 <main>
   <form id="form">
     <h1>Bartschi Family Games</h1>
-    <p>Answer 10 quick questions. Your answers become the game, so keep them a surprise.</p>
+    <p>Answer 10 quick questions, plus one optional idea. Your answers become the game, so keep them a surprise.</p>
     <label for="name">Your first name</label>
     <small>Add a last initial if someone shares your name</small>
     <input id="name" maxlength="30" required autocomplete="given-name">
     <div id="fields"></div>
+    <label for="suggestion">Suggest a Jeopardy category (optional)</label>
+    <small>Example: Disney movies, or Family vacations</small>
+    <input id="suggestion" maxlength="80">
     <button id="send">Send my answers</button>
     <div id="msg" role="status" aria-live="polite"></div>
   </form>
@@ -51,7 +54,7 @@
     if (q.id === 'year') { i.inputMode = 'numeric'; i.pattern = '(19|20)[0-9]{2}'; i.maxLength = 4; }
     $('fields').append(l, h, i);
   });
-  var ids = ['name'].concat(Q.map(function (q) { return q.id; }));
+  var required = ['name'].concat(Q.map(function (q) { return q.id; })), ids = required.concat('suggestion');
   try { var d = JSON.parse(localStorage.getItem(KEY)) || {}; ids.forEach(function (id) { if (d[id]) $(id).value = d[id]; }); } catch (e) {}
   $('form').addEventListener('input', function () {
     var d = {}; ids.forEach(function (id) { d[id] = $(id).value; });
@@ -60,12 +63,12 @@
   $('form').addEventListener('submit', function (e) {
     e.preventDefault();
     var answers = {}, empty = false;
-    ids.forEach(function (id) { if (!$(id).value.trim()) empty = true; });
+    required.forEach(function (id) { if (!$(id).value.trim()) empty = true; });
     if (empty) { $('msg').textContent = 'Please fill in every box'; return; }
     Q.forEach(function (q) { answers[q.id] = $(q.id).value.trim(); });
     var c = window.GAME_CONFIG;
     $('send').disabled = true; $('msg').textContent = 'Sending…';
-    fetch(c.databaseURL + '/' + c.root + '/signups.json', { method: 'POST', body: JSON.stringify({ name: $('name').value.trim(), answers: answers, at: Date.now() }) })
+    fetch(c.databaseURL + '/' + c.root + '/signups.json', { method: 'POST', body: JSON.stringify({ name: $('name').value.trim(), answers: answers, suggestion: $('suggestion').value.trim(), at: Date.now() }) })
       .then(function (r) {
         if (!r.ok) throw new Error(r.status);
         try { localStorage.removeItem(KEY); } catch (e) {}

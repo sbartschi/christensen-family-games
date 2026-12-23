@@ -221,6 +221,7 @@
       <div id="teamNames"></div>
     </div>
     <p id="loadMsg" role="status">Loading the family answers…</p>
+    <details id="ideas" hidden><summary>Category ideas from the family</summary><ul id="ideaList"></ul></details>
     <button class="bigBtn" id="startBtn" disabled>Start game</button>
   </div>
 </div>
@@ -507,6 +508,8 @@ document.addEventListener('keydown', e => {
 
 drawNameFields();
 window.Roster.load().then(data => {
+  data.suggestions.forEach(t => { const li = document.createElement('li'); li.textContent = t; $('ideaList').appendChild(li); });
+  $('ideas').hidden = !data.suggestions.length;
   if(data.people.length < 2){ $('loadMsg').textContent = data.people.length + ' signed up so far. At least 2 are needed.'; return; }
   GAME = buildGame(data);
   $('loadMsg').textContent = data.people.length + ' family members signed up';
