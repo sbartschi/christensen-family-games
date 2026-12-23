@@ -28,10 +28,16 @@
   }
   function load() {
     var c = root.GAME_CONFIG;
+    var edits = root.Edits ? root.Edits.load('bartschi') : Promise.resolve();
     return root.fetch(c.databaseURL + '/' + c.root + '/signups.json', { cache: 'no-store' }).then(function (r) {
       if (!r.ok) throw new Error('Database error ' + r.status);
       return r.json();
-    }).then(function (s) { return build(s, root.FAMILY_QUESTIONS); });
+    }).then(function (s) {
+      return edits.then(function () {
+        if (root.Edits) root.Edits.questions(root.FAMILY_QUESTIONS);
+        return build(s, root.FAMILY_QUESTIONS);
+      });
+    });
   }
   var api = { build: build, load: load, clean: clean };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

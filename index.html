@@ -150,7 +150,29 @@
         </ul>
         <div class="actions">
           <a class="btn primary" href="family-jeopardy/">Play Jeopardy</a>
-          <a class="btn ghost" href="family-jeopardy/review.html">Preview questions</a>
+          <a class="btn ghost" href="preview.html?family=christensen&game=jeopardy">Preview questions</a>
+        </div>
+      </div>
+    </article>
+    <article class="card match" data-time="10-20" data-phones="yes">
+      <div class="band"></div>
+      <div class="in">
+        <h2>Most Likely To</h2>
+        <p>Vote on your phone for the family member who fits each prompt</p>
+        <ul class="tags"><li>10 to 20 min</li><li>Phones needed</li><li>26 prompts</li></ul>
+        <div class="actions">
+          <a class="btn primary" href="most-likely-christensen/host.html">Host a game</a>
+        </div>
+      </div>
+    </article>
+    <article class="card jeo" data-time="10-20" data-phones="yes">
+      <div class="band"></div>
+      <div class="in">
+        <h2>Holiday Bingo</h2>
+        <p>The TV calls the squares and everyone marks a card on their phone</p>
+        <ul class="tags"><li>10 to 20 min</li><li>Phones needed</li><li>Any number of players</li></ul>
+        <div class="actions">
+          <a class="btn primary" href="bingo/">Call a game</a>
         </div>
       </div>
     </article>
@@ -169,6 +191,7 @@
     <div id="joinMsg" role="status" aria-live="polite"></div>
   </section>
 
+  <p><a class="btn ghost" href="preview.html?family=christensen">Preview and edit questions</a></p>
   <footer>Tip: after updating the site, do a hard refresh (Ctrl+Shift+R, or Cmd+Shift+R on a Mac) so your browser loads the newest version</footer>
 </main>
 
@@ -207,7 +230,9 @@
   function join(){
     var v = input.value.trim().toUpperCase();
     if(!/^[A-Z]{4}$/.test(v)){ msg.textContent = 'Enter the 4 letters shown on the TV'; input.focus(); return; }
-    location.href = 'family-match-game/play.html?g=' + encodeURIComponent(v);
+    fetch('https://penny-project-fb5da-default-rtdb.firebaseio.com/familyMatchGame/mlChristensen/' + v + '/public.json').then(function(r){ return r.json(); }).catch(function(){ return null; }).then(function(ml){
+      location.href = (ml ? 'most-likely-christensen' : 'family-match-game') + '/play.html?g=' + v;
+    });
   }
   document.getElementById('joinBtn').addEventListener('click', join);
   input.addEventListener('keydown', function(e){ if(e.key === 'Enter') join(); });

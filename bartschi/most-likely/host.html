@@ -14,6 +14,7 @@
 <div id="offline" hidden>Offline</div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <script src="../../site-helper.js"></script>
+<script src="../../edits.js"></script>
 <script src="../config.js"></script>
 <script src="../../family-match-game/qrcode.js"></script>
 <script src="../../family-match-game/engine.js"></script>
@@ -126,6 +127,7 @@
   Roster.load().then(function (data) {
     if (data.people.length < 2) { el.innerHTML = '<h1 class="h-title">Not enough sign-ups yet</h1><p class="h-sub">At least 2 people need to send the form, then refresh this page.</p>'; return; }
     names = data.people.map(function (p) { return p.n; });
+    Edits.list('ml', ML_PROMPTS);
     UI.every(poll);
   }).catch(function () { el.innerHTML = '<h1 class="h-title">Could not load the family</h1><p class="h-sub">Check the connection and refresh.</p>'; });
 })();

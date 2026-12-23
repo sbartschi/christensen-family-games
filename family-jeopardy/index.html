@@ -275,6 +275,7 @@
 </div>
 
 <script src="../site-helper.js"></script>
+<script src="../edits.js"></script>
 <script>
 /* =====================================================================
    GAME DATA: edit clues here
@@ -620,6 +621,13 @@ document.addEventListener('keydown', e => {
 
 drawNameFields();
 if(load()) showGame();
+window.Edits.load('christensen').then(() => {
+  GAME.rounds.forEach(rd => rd.categories.forEach(cat => {
+    cat.name = window.Edits.get('cat', cat.name);
+    cat.clues.forEach(cl => { const v = window.Edits.get('clue', cl.q + '|' + cl.a); if(typeof v === 'object'){ cl.q = v.q; cl.a = v.a; } });
+  }));
+  if(state.started) drawBoard();
+});
 </script>
 </body>
 </html>

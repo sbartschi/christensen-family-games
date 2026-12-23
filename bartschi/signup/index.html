@@ -41,6 +41,7 @@
     <button id="again">Fill out for another person</button>
   </div>
 </main>
+<script src="../../edits.js"></script>
 <script src="../config.js"></script>
 <script src="../questions.js"></script>
 <script>
@@ -53,6 +54,9 @@
     var i = document.createElement('input'); i.id = q.id; i.required = true; i.maxLength = 60;
     if (q.id === 'year') { i.inputMode = 'numeric'; i.pattern = '(19|20)[0-9]{2}'; i.maxLength = 4; }
     $('fields').append(l, h, i);
+  });
+  window.Edits.load('bartschi').then(function () {
+    Q.forEach(function (q) { document.querySelector('label[for="' + q.id + '"]').textContent = window.Edits.get('label', q.label); });
   });
   var required = ['name'].concat(Q.map(function (q) { return q.id; })), ids = required.concat('suggestion');
   try { var d = JSON.parse(localStorage.getItem(KEY)) || {}; ids.forEach(function (id) { if (d[id]) $(id).value = d[id]; }); } catch (e) {}

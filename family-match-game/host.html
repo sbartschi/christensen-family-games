@@ -17,6 +17,7 @@
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="../site-helper.js"></script>
+<script src="../edits.js"></script>
 <script src="config.js"></script>
 <script src="data.js"></script>
 <script src="qrcode.js"></script>
@@ -27,6 +28,7 @@
   'use strict';
   var FM = window.FamilyMatch, esc = UI.esc, avatar = UI.avatar;
   var data = window.GAME_DATA, el = document.getElementById('host');
+  window.Edits.load('christensen').then(function () { window.Edits.list('match', data.questions); });
   var db = FM.createDB(window.GAME_CONFIG, null, UI.status);
   var host = new FM.Host(data, db, { storage: window.localStorage, onChange: render });
   var shownPhase = '';

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christensen Bingo card</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0E2B20;color:#FBF1DC;font:18px/1.4 system-ui,sans-serif;text-align:center;padding:56px 12px 24px}
+h1{margin:0 0 8px}button{font:700 18px system-ui,sans-serif;border:0;border-radius:8px;padding:14px 20px;cursor:pointer;background:#E7A93B;color:#10242B;margin:6px}
+[hidden]{display:none!important}
+#card{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;max-width:520px;margin:12px auto}
+#card button{margin:0;padding:4px;aspect-ratio:3/4;background:#FBF1DC;font-size:clamp(10px,2.8vw,14px);font-weight:700;overflow:hidden}
+#card button b{display:block;font-size:2em;font-weight:400}#card button[aria-pressed="true"]{background:#B3263E;color:#fff}#win{font-size:36px;font-weight:800;min-height:1.4em}</style>
+</head>
+<body>
+<h1>Your Bingo card</h1><p>Tap a square when it is called. Five in a row wins.</p><div id="win" role="status"></div><div id="card"></div>
+<script src="../site-helper.js"></script>
+<script src="../edits.js"></script>
+<script src="../bartschi/bingo/items.js"></script>
+<script>
+Edits.load('christensen').then(function () {
+  Edits.list('bingo', BINGO_ITEMS);
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+    var KEY = 'christensen:bingo:' + (new URLSearchParams(location.search).get('g') || 'solo'), s;
+  var box = document.getElementById('card'), won = false;
+  try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (!s) {
+    var cells = BINGO_ITEMS.map(function (t) { return [Math.random(), t]; }).sort().slice(0, 24).map(function (x) { return x[1]; });
+    cells.splice(12, 0, '🌟 Free');
+    s = { cells: cells, on: [12] };
+  }
+  var lines = [];
+  for (var i = 0; i < 5; i++) lines.push([0,1,2,3,4].map(function (j) { return i * 5 + j; }), [0,1,2,3,4].map(function (j) { return j * 5 + i; }));
+  lines.push([0,6,12,18,24], [4,8,12,16,20]);
+  function draw() {
+    localStorage.setItem(KEY, JSON.stringify(s));
+    box.innerHTML = s.cells.map(function (t, i) { var k = t.indexOf(' '); return '<button data-i="' + i + '" aria-pressed="' + (s.on.indexOf(i) >= 0) + '">' + (k > 0 ? '<b>' + esc(t.slice(0, k)) + '</b>' : '') + esc(t.slice(k + 1)) + '</button>'; }).join('');
+    var win = lines.some(function (l) { return l.every(function (i) { return s.on.indexOf(i) >= 0; }); });
+    document.getElementById('win').textContent = win ? '🎉 BINGO! Shout it out!' : '';
+    if (win && !won && window.sgConfetti) sgConfetti();
+    won = win;
+  }
+  box.onclick = function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var i = +b.getAttribute('data-i'); if (i === 12) return;
+    var at = s.on.indexOf(i); if (at >= 0) s.on.splice(at, 1); else s.on.push(i);
+    draw();
+  };
+  draw();
+});
+</script>
+</body>
+</html>

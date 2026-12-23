@@ -17,9 +17,11 @@ h1{margin:0 0 8px}button{font:700 18px system-ui,sans-serif;border:0;border-radi
 <main style="flex:1;min-width:280px"><div id="now" aria-live="polite"></div><button id="call">Call next</button><button id="fresh">New game</button><p id="count"></p><div id="called"></div></main></div>
 <script src="../../site-helper.js"></script>
 <script src="../../family-match-game/qrcode.js"></script>
+<script src="../../edits.js"></script>
 <script src="items.js"></script>
 <script>
 (function () {
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   var KEY = 'bartschi:bingoCaller', all = BINGO_ITEMS, s;
   var $ = function (id) { return document.getElementById(id); };
   function fresh() { return { g: String(Date.now()).slice(-6), order: all.map(function (_, i) { return [Math.random(), i]; }).sort().map(function (x) { return x[1]; }), n: 0 }; }
@@ -32,12 +34,12 @@ h1{margin:0 0 8px}button{font:700 18px system-ui,sans-serif;border:0;border-radi
     var done = s.order.slice(0, s.n).map(function (i) { return all[i]; });
     $('now').textContent = done[done.length - 1] || 'Ready?';
     $('count').textContent = s.n + ' of ' + all.length + ' called';
-    $('called').innerHTML = done.slice().reverse().map(function (t) { return '<span>' + t + '</span>'; }).join('');
+    $('called').innerHTML = done.slice().reverse().map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('');
     $('call').disabled = s.n >= all.length;
   }
   $('call').onclick = function () { s.n++; draw(); };
   $('fresh').onclick = function () { if (confirm('Start a new game? Everyone scans again for a new card.')) { s = fresh(); draw(); } };
-  draw();
+  Edits.load('bartschi').then(function () { Edits.list('bingo', all); draw(); });
 })();
 </script>
 </body>

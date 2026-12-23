@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview and edit questions</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:720px;padding:20px 16px 60px;background:#07222C;color:#FBF1DC;font:17px/1.4 system-ui,sans-serif}
+a{color:#FF9A3D}nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+nav button,.row button{border:2px solid #1A7591;background:none;color:inherit;border-radius:999px;padding:9px 14px;font:700 15px system-ui,sans-serif;cursor:pointer}
+nav button[aria-pressed="true"],.row button.save{background:#FF9A3D;border-color:#FF9A3D;color:#10242B}
+.row{background:#0B2F3A;border-radius:8px;padding:12px;margin:10px 0}.row textarea{width:100%;font:inherit;padding:8px;border-radius:6px;border:0;margin:4px 0;resize:vertical}
+.row small{opacity:.8;display:block}.row span{margin-left:8px}h2{margin:26px 0 4px}
+</style>
+</head>
+<body>
+<p><a id="back" href="./">← Back to games</a></p>
+<h1 id="title">Questions</h1>
+<p>Change any text and tap <b>Save</b>. Games use the new wording the next time their page is opened or refreshed. Anyone with this link can edit, and it shows answers, so keep it to the hosts.</p>
+<nav id="tabs"></nav>
+<main id="list">Loading…</main>
+<script src="edits.js"></script>
+<script src="family-match-game/data.js"></script>
+<script src="bartschi/questions.js"></script>
+<script src="bartschi/most-likely/prompts.js"></script>
+<script src="bartschi/bingo/items.js"></script>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search), fam = params.get('family') === 'bartschi' ? 'bartschi' : 'christensen';
+  var list = document.getElementById('list'), rounds = null;
+  var games = [['match', 'Match Game'], ['jeopardy', 'Jeopardy'], ['ml', 'Most Likely To'], ['bingo', 'Bingo']];
+  document.getElementById('title').textContent = (fam === 'bartschi' ? 'Bartschi' : 'Christensen') + ' questions';
+  if (fam === 'bartschi') document.getElementById('back').href = 'bartschi/';
+  function el(tag, text) { var e = document.createElement(tag); if (text) e.textContent = text; return e; }
+  /* fields: [[name, originalText]]; value is a string, or {q, a} for a clue */
+  function row(ns, original, fields, note) {
+    var box = el('div'); box.className = 'row';
+    if (note) box.appendChild(el('small', note));
+    var current = Edits.get(ns, original), clue = fields.length > 1;
+    var inputs = fields.map(function (f) {
+      if (f[0]) box.appendChild(el('small', f[0]));
+      var t = el('textarea'); t.rows = 2; t.maxLength = 300; t.setAttribute('aria-label', f[0] || note || 'Question');
+      t.value = current === original ? f[1] : clue ? current[f[2]] : current;
+      box.appendChild(t); return t;
+    });
+    var save = el('button', 'Save'), reset = el('button', 'Undo my edit'), msg = el('span', current === original ? '' : 'Edited');
+    save.className = 'save'; msg.setAttribute('role', 'status');
+    function send(value, done) {
+      msg.textContent = 'Saving…';
+      Edits.save(fam, ns, original, value).then(function () { msg.textContent = done; }).catch(function () { msg.textContent = 'Not saved. Try again.'; });
+    }
+    save.onclick = function () {
+      var v = inputs.map(function (t) { return t.value.trim(); });
+      if (v.some(function (x) { return !x; })) { msg.textContent = 'Cannot be empty'; return; }
+      var same = v.every(function (x, i) { return x === fields[i][1]; });
+      send(same ? null : clue ? { q: v[0], a: v[1] } : v[0], 'Saved');
+    };
+    reset.onclick = function () { inputs.forEach(function (t, i) { t.value = fields[i][1]; }); send(null, 'Back to original'); };
+    box.append(save, reset, msg); list.appendChild(box);
+  }
+  function one(ns, text, note) { row(ns, text, [['', text]], note); }
+  function show(game) {
+    Array.prototype.forEach.call(document.getElementById('tabs').children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.g === game)); });
+    list.textContent = '';
+    if (game === 'match' && fam === 'christensen') GAME_DATA.questions.forEach(function (q, i) { one('match', q, 'Question ' + (i + 1)); });
+    if (game === 'match' && fam === 'bartschi') FAMILY_QUESTIONS.forEach(function (q, i) {
+      one('label', q.label, 'Question ' + (i + 1) + ': wording on the sign-up form');
+      one('match', q.game, 'Question ' + (i + 1) + ': wording in the games');
+    });
+    if (game === 'jeopardy' && fam === 'bartschi') list.appendChild(el('p', 'Bartschi Jeopardy builds its clues from the sign-up answers. To reword them, edit the Match Game questions "in the games".'));
+    if (game === 'jeopardy' && fam === 'christensen') {
+      if (!rounds) { list.textContent = 'Could not load the clues. Refresh to try again.'; return; }
+      rounds.forEach(function (rd) {
+        rd.categories.forEach(function (cat) {
+          list.appendChild(el('h2', rd.name + ': ' + Edits.get('cat', cat.name)));
+          one('cat', cat.name, 'Category name');
+          cat.clues.forEach(function (c, i) { row('clue', c.q + '|' + c.a, [['Clue', c.q, 'q'], ['Answer', c.a, 'a']], '$' + rd.base * (i + 1)); });
+        });
+      });
+    }
+    if (game === 'ml') ML_PROMPTS.forEach(function (p, i) { one('ml', p, 'Who is most likely to… (' + (i + 1) + ')'); });
+    if (game === 'bingo') BINGO_ITEMS.forEach(function (t, i) { one('bingo', t, 'Square ' + (i + 1)); });
+  }
+  games.forEach(function (g) {
+    var b = el('button', g[1]); b.dataset.g = g[0]; b.onclick = function () { show(g[0]); };
+    document.getElementById('tabs').appendChild(b);
+  });
+  var clues = fetch('family-jeopardy/index.html', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (h) {
+    var a = h.indexOf('const GAME ='), b = h.indexOf('GAME ENGINE', a);
+    rounds = new Function(h.slice(a, h.lastIndexOf('/*', b)) + 'return GAME.rounds;')();
+  }).catch(function () {});
+  Promise.all([Edits.load(fam), clues]).then(function () {
+    var want = params.get('game');
+    show(games.some(function (g) { return g[0] === want; }) ? want : 'match');
+  });
+})();
+</script>
+</body>
+</html>

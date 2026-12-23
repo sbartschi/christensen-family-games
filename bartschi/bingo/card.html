@@ -15,10 +15,13 @@ h1{margin:0 0 8px}button{font:700 18px system-ui,sans-serif;border:0;border-radi
 <body>
 <h1>Your Bingo card</h1><p>Tap a square when it is called. Five in a row wins.</p><div id="win" role="status"></div><div id="card"></div>
 <script src="../../site-helper.js"></script>
+<script src="../../edits.js"></script>
 <script src="items.js"></script>
 <script>
-(function () {
-  var KEY = 'bartschi:bingo:' + (new URLSearchParams(location.search).get('g') || 'solo'), s;
+Edits.load('bartschi').then(function () {
+  Edits.list('bingo', BINGO_ITEMS);
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+    var KEY = 'bartschi:bingo:' + (new URLSearchParams(location.search).get('g') || 'solo'), s;
   var box = document.getElementById('card'), won = false;
   try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   if (!s) {
@@ -31,7 +34,7 @@ h1{margin:0 0 8px}button{font:700 18px system-ui,sans-serif;border:0;border-radi
   lines.push([0,6,12,18,24], [4,8,12,16,20]);
   function draw() {
     localStorage.setItem(KEY, JSON.stringify(s));
-    box.innerHTML = s.cells.map(function (t, i) { var k = t.indexOf(' '); return '<button data-i="' + i + '" aria-pressed="' + (s.on.indexOf(i) >= 0) + '"><b>' + t.slice(0, k) + '</b>' + t.slice(k + 1) + '</button>'; }).join('');
+    box.innerHTML = s.cells.map(function (t, i) { var k = t.indexOf(' '); return '<button data-i="' + i + '" aria-pressed="' + (s.on.indexOf(i) >= 0) + '">' + (k > 0 ? '<b>' + esc(t.slice(0, k)) + '</b>' : '') + esc(t.slice(k + 1)) + '</button>'; }).join('');
     var win = lines.some(function (l) { return l.every(function (i) { return s.on.indexOf(i) >= 0; }); });
     document.getElementById('win').textContent = win ? '🎉 BINGO! Shout it out!' : '';
     if (win && !won && window.sgConfetti) sgConfetti();
@@ -44,7 +47,7 @@ h1{margin:0 0 8px}button{font:700 18px system-ui,sans-serif;border:0;border-radi
     draw();
   };
   draw();
-})();
+});
 </script>
 </body>
 </html>
