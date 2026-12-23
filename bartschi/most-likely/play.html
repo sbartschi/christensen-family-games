@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bartschi Most Likely To</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../../family-match-game/game.css">
+<style>.winners{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem}.win{border:3px solid #E7A93B;border-radius:1.2rem;padding:1rem 2rem;text-align:center;font-family:var(--display);font-size:2.4rem}.win small{display:block;font-size:1rem}</style>
+</head>
+<body class="phone">
+<nav id="bar"><a class="tool" id="home" href="../">← All games</a></nav>
+<main id="phone"><div class="center"><h1>Joining…</h1></div></main>
+<div id="offline" hidden>Offline</div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script src="../../site-helper.js"></script>
+<script src="../config.js"></script>
+<script src="../../family-match-game/qrcode.js"></script>
+<script src="../../family-match-game/engine.js"></script>
+<script src="../../family-match-game/common.js"></script>
+<script>
+(function () {
+  'use strict';
+  var FM = window.FamilyMatch, esc = UI.esc, avatar = UI.avatar, el = document.getElementById('phone');
+  var code = (new URLSearchParams(location.search).get('g') || '').toUpperCase();
+  if (!/^[A-Z]{4}$/.test(code)) { location.replace('../'); return; }
+  var db = FM.createDB({ databaseURL: GAME_CONFIG.databaseURL, root: GAME_CONFIG.root + '/ml' }, null, UI.status);
+  var STORE = 'bartschi:ml:' + code, me = null, pub = null, mine = {}, drawn = '';
+  try { me = JSON.parse(localStorage.getItem(STORE)); } catch (e) {}
+  function msg(t, p) { return '<div class="center"><h1>' + t + '</h1><p>' + p + '</p></div>'; }
+  function grid(names, act, on) {
+    return '<div class="grid">' + names.map(function (n, i) {
+      return '<button data-act="' + act + '" data-i="' + i + '"' + (on(i) ? ' class="taken"' : '') + '>' + avatar(n) + '<span>' + esc(n) + '</span></button>';
+    }).join('') + '</div>';
+  }
+  function screen() {
+    if (!pub) return msg('Game not found', 'Check the code on the TV');
+    var names = pub.names || [], joined = pub.joined || [];
+    if (!me) return '<h1>Who are you?</h1><p>Tap your name. Tap it again to rejoin.</p>' + grid(names, 'claim', function (i) { return joined.indexOf(i) >= 0; });
+    var voted = mine.game === pub.game && mine.r === pub.r;
+    if (pub.phase === 'lobby') return msg('You’re in, ' + esc(names[me.i]), 'Waiting for the host to start');
+    if (pub.phase === 'round') return '<h1>Who is most likely to…</h1><p class="ph-q">' + esc(pub.prompt) + '?</p>' +
+      (voted ? '<p>You picked <b>' + esc(names[mine.v]) + '</b>. Tap another name to change it.</p>' : '') + grid(names, 'vote', function (i) { return voted && mine.v === i; });
+    var pts = (pub.points || {})[FM.key(me.i)] || 0;
+    if (pub.phase === 'reveal') return msg((pub.winners || []).map(function (i) { return esc(names[i]); }).join(' and '), esc(pub.prompt) + '<br><br>You have ' + pts + (pts === 1 ? ' point' : ' points'));
+    return msg(pts + (pts === 1 ? ' point' : ' points'), 'Great game, ' + esc(names[me.i]));
+  }
+  function render() { var h = screen(); if (h !== drawn) el.innerHTML = drawn = h; }
+  function claim(i) {
+    me = { i: i, id: Math.random().toString(36).slice(2) };
+    localStorage.setItem(STORE, JSON.stringify(me)); mine = {};
+    return db.put(code + '/claims/' + FM.key(i), { id: me.id });
+  }
+  el.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]');
+    if (!b) return;
+    var i = +b.getAttribute('data-i');
+    function fail() { UI.toast('That did not send. Try again.'); }
+    if (b.getAttribute('data-act') === 'claim') {
+      var go = function () { claim(i).then(render).catch(fail); };
+      if ((pub.joined || []).indexOf(i) < 0) go();
+      else UI.modal('Are you ' + pub.names[i] + '?', '<p>Any other phone using this name is signed out.</p>', [{ label: 'Cancel', cls: 'alt' }, { label: 'Yes, rejoin', run: go }]);
+    } else {
+      var v = { id: me.id, game: pub.game, r: pub.r, v: i };
+      db.put(code + '/votes/' + FM.key(me.i), v).then(function () { mine = v; render(); }).catch(fail);
+    }
+  });
+  UI.every(function () {
+    return Promise.all([db.get(code + '/public'), me ? db.get(code + '/claims/' + FM.key(me.i)) : null, me ? db.get(code + '/votes/' + FM.key(me.i)) : null]).then(function (r) {
+      pub = r[0];
+      if (me && r[1] && r[1].id !== me.id) me = null;
+      if (me && r[2] && r[2].id === me.id) mine = r[2];
+      render();
+    });
+  });
+})();
+</script>
+</body>
+</html>

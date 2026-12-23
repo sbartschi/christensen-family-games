@@ -153,6 +153,21 @@
         </div>
       </div>
     </article>
+    <article class="card match" data-time="10-20" data-phones="yes">
+      <div class="band"></div>
+      <div class="in">
+        <h2>Most Likely To</h2>
+        <p>Vote on your phone for the family member who fits each prompt</p>
+        <ul class="tags">
+          <li>10 to 20 min</li>
+          <li>Phones needed</li>
+          <li>26 prompts</li>
+        </ul>
+        <div class="actions">
+          <a class="btn primary" href="most-likely/host.html">Host a game</a>
+        </div>
+      </div>
+    </article>
   </section>
 
   <p class="empty" id="empty" hidden>No games match those filters. Tap “Any length” and turn off “No phones needed” to see everything.</p>
@@ -171,6 +186,7 @@
   <footer>Tip: after updating the site, do a hard refresh (Ctrl+Shift+R, or Cmd+Shift+R on a Mac) so your browser loads the newest version</footer>
 </main>
 
+<script src="config.js"></script>
 <script>
 (function(){
   var cards = [].slice.call(document.querySelectorAll('#games .card'));
@@ -206,7 +222,11 @@
   function join(){
     var v = input.value.trim().toUpperCase();
     if(!/^[A-Z]{4}$/.test(v)){ msg.textContent = 'Enter the 4 letters shown on the TV'; input.focus(); return; }
-    location.href = 'match/play.html?g=' + encodeURIComponent(v);
+    /* The code can belong to either phone game. */
+    var c = window.GAME_CONFIG;
+    fetch(c.databaseURL + '/' + c.root + '/ml/' + v + '/public.json').then(function(r){ return r.json(); }).catch(function(){ return null; }).then(function(ml){
+      location.href = (ml ? 'most-likely' : 'match') + '/play.html?g=' + v;
+    });
   }
   document.getElementById('joinBtn').addEventListener('click', join);
   input.addEventListener('keydown', function(e){ if(e.key === 'Enter') join(); });
