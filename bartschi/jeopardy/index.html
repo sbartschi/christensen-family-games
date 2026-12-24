@@ -205,7 +205,7 @@
 <div id="setup">
   <div class="setupCard">
     <h1>Bartschi Family Jeopardy</h1>
-    <p>Two rounds built from the family sign-up answers. Pick your teams and play.</p>
+    <p>Round 1 is movies, games and more. The Family Round comes from the sign-up answers. Pick your teams and play.</p>
     <div class="field">
       <label for="numTeams">Number of teams</label>
       <select id="numTeams">
@@ -281,22 +281,11 @@
 <script src="../config.js"></script>
 <script src="../questions.js"></script>
 <script src="../roster.js"></script>
+<script src="clues.js"></script>
 <script>
-/* Clues are built from the sign-up answers: one category per question. */
-const IMG_DIR = '';
+/* Clues live in clues.js */
+const IMG_DIR = 'images/';
 let GAME = { rounds: [] };
-function hash(t){ let h = 7; for(const ch of t) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
-function buildGame(data){
-  const cats = data.questions.map((question, q) => {
-    const who = new Map();
-    data.people.forEach(p => { const v = p.a[q]; if(v === '(no answer)') return; if(!who.has(v)) who.set(v, []); who.get(v).push(p.n); });
-    const picks = [...who.keys()].sort((x, y) => hash(q + x) - hash(q + y)).slice(0, 5)
-      .sort((x, y) => who.get(y).length - who.get(x).length);
-    return { name: window.FAMILY_QUESTIONS[q].label.replace('you were', 'they were').replace('you would live if not where you are now', 'they would move'), sub: 'Name the person',
-      clues: picks.map(v => ({ q: question + ': ' + v + '. Who is it?', a: who.get(v).join(', '), note: who.get(v).length > 1 ? 'Any one of these names counts' : '' })) };
-  });
-  return { rounds: [ { name: 'Round 1', base: 100, categories: cats.slice(0, 5) }, { name: 'Round 2', base: 200, categories: cats.slice(5) } ] };
-}
 
 /* =====================================================================
    GAME ENGINE: no need to edit below this line
@@ -421,13 +410,7 @@ function openClue(r, c, i, value){
   if(clue.img){
     const img = new Image();
     img.alt = 'Photo clue';
-    img.onerror = () => {
-      ph.innerHTML = '';
-      const m = document.createElement('div'); m.className = 'photoMissing';
-      const t = document.createElement('b'); t.textContent = 'Photo not added yet';
-      const d = document.createElement('div'); d.textContent = 'Save a photo as ' + IMG_DIR + clue.img + (clue.find ? ' showing: ' + clue.find : '');
-      m.append(t, d); ph.appendChild(m);
-    };
+    img.onerror = () => { ph.hidden = true; };
     img.src = IMG_DIR + clue.img;
     ph.appendChild(img);
   }
@@ -508,15 +491,17 @@ document.addEventListener('keydown', e => {
 });
 
 drawNameFields();
+function ready(data, message){
+  GAME = bartschiGame(data);
+  $('loadMsg').textContent = message;
+  $('startBtn').disabled = false;
+  if(load()){ if(!GAME.rounds[state.round]) state.round = 0; showGame(); }
+}
 window.Roster.load().then(data => {
   data.suggestions.forEach(t => { const li = document.createElement('li'); li.textContent = t; $('ideaList').appendChild(li); });
   $('ideas').hidden = !data.suggestions.length;
-  if(data.people.length < 2){ $('loadMsg').textContent = data.people.length + ' signed up so far. At least 2 are needed.'; return; }
-  GAME = buildGame(data);
-  $('loadMsg').textContent = data.people.length + ' family members signed up';
-  $('startBtn').disabled = false;
-  if(load()) showGame();
-}).catch(() => { $('loadMsg').textContent = 'Could not load the answers. Refresh to try again.'; });
+  ready(data, data.people.length + ' family members signed up');
+}).catch(() => ready(null, 'Could not load the sign-ups, so only Round 1 is available. Refresh to try again.'));
 </script>
 </body>
 </html>

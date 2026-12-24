@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jeopardy board preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:16px;background:#07222C;color:#FBF1DC;font:16px/1.4 system-ui,sans-serif}a{color:#FF9A3D}
+h2{margin:22px 0 8px}.wrap{overflow-x:auto}.board{display:grid;gap:6px;grid-template-columns:repeat(var(--cols),minmax(110px,1fr));grid-auto-flow:column;grid-template-rows:repeat(6,auto)}
+.cat{background:#12586B;border-radius:6px;padding:10px;text-align:center;font-weight:800}
+.tile{background:#0B2F3A;border:2px solid #1A7591;border-radius:6px;color:#FF9A3D;font:800 26px system-ui,sans-serif;padding:14px;cursor:pointer}
+.tile:hover,.tile:focus-visible{border-color:#FF9A3D}
+#pop{position:fixed;z-index:9;width:min(340px,calc(100vw - 20px));background:#FBF1DC;color:#10242B;border-radius:10px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.6);pointer-events:none}
+#pop b{display:block;margin-top:8px;font-size:19px}#pop img{max-width:100%;max-height:180px;margin-top:8px;border-radius:6px}
+</style>
+</head>
+<body>
+<p><a id="back" href="./">← Back to games</a> · <a id="edit" href="preview.html">Edit questions</a></p>
+<h1 id="title">Jeopardy board preview</h1>
+<p>Hover over a dollar amount to see the clue and answer. On a phone or tablet, tap it. This shows answers, so keep it to the hosts.</p>
+<main id="main">Loading…</main>
+<div id="pop" role="tooltip" hidden></div>
+<script src="edits.js"></script>
+<script src="bartschi/config.js"></script>
+<script src="bartschi/questions.js"></script>
+<script src="bartschi/roster.js"></script>
+<script src="bartschi/jeopardy/clues.js"></script>
+<script>
+(function () {
+  var fam = new URLSearchParams(location.search).get('family') === 'bartschi' ? 'bartschi' : 'christensen';
+  var main = document.getElementById('main'), pop = document.getElementById('pop');
+  var dir = fam === 'bartschi' ? 'bartschi/jeopardy/images/' : 'family-jeopardy/images/';
+  document.getElementById('title').textContent = (fam === 'bartschi' ? 'Bartschi' : 'Christensen') + ' Jeopardy board';
+  document.getElementById('back').href = fam === 'bartschi' ? 'bartschi/' : './';
+  document.getElementById('edit').href = 'preview.html?family=' + fam + '&game=jeopardy';
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  function show(tile, clue, label) {
+    pop.textContent = '';
+    pop.appendChild(el('small', '', label));
+    pop.appendChild(el('div', '', clue.q));
+    pop.appendChild(el('b', '', clue.a));
+    if (clue.note) pop.appendChild(el('small', '', clue.note));
+    if (clue.img) { var i = new Image(); i.alt = ''; i.onload = place; i.onerror = function () { i.replaceWith(el('small', '', ' Picture not added yet: ' + clue.img)); place(); }; i.src = dir + clue.img; pop.appendChild(i); }
+    pop.hidden = false; place();
+    function place() {
+      var r = tile.getBoundingClientRect(), h = pop.offsetHeight, w = pop.offsetWidth;
+      pop.style.left = Math.max(10, Math.min(r.left, innerWidth - w - 10)) + 'px';
+      pop.style.top = Math.max(10, r.bottom + h + 8 < innerHeight ? r.bottom + 8 : r.top - h - 8) + 'px';
+    }
+  }
+  function hide() { pop.hidden = true; }
+  addEventListener('scroll', hide, true);
+  addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
+  function draw(game) {
+    main.textContent = '';
+    game.rounds.forEach(function (rd) {
+      main.appendChild(el('h2', '', rd.name));
+      var wrap = el('div', 'wrap'), board = el('div', 'board');
+      board.style.setProperty('--cols', rd.categories.length);
+      rd.categories.forEach(function (cat) {
+        board.appendChild(el('div', 'cat', cat.name));
+        for (var i = 0; i < 5; i++) {
+          var clue = cat.clues[i];
+          if (!clue) { board.appendChild(el('div')); continue; }
+          (function (clue, label, value) {
+            var t = el('button', 'tile', '$' + value);
+            t.setAttribute('aria-label', label + '. ' + clue.q + ' Answer: ' + clue.a);
+            t.onmouseenter = t.onfocus = t.onclick = function () { show(t, clue, label); };
+            t.onmouseleave = t.onblur = hide;
+            board.appendChild(t);
+          })(clue, cat.name + ' for $' + rd.base * (i + 1), rd.base * (i + 1));
+        }
+      });
+      wrap.appendChild(board); main.appendChild(wrap);
+    });
+  }
+  function fail() { main.textContent = 'Could not load the board. Refresh to try again.'; }
+  if (fam === 'bartschi') {
+    Roster.load().then(function (data) { draw(bartschiGame(data)); }).catch(fail);
+  } else {
+    Promise.all([fetch('family-jeopardy/index.html', { cache: 'no-store' }).then(function (r) { return r.text(); }), Edits.load('christensen')]).then(function (r) {
+      var h = r[0], a = h.indexOf('const GAME ='), b = h.indexOf('GAME ENGINE', a);
+      var game = new Function(h.slice(a, h.lastIndexOf('/*', b)) + 'return GAME;')();
+      game.rounds.forEach(function (rd) { rd.categories.forEach(function (cat) {
+        cat.name = Edits.get('cat', cat.name);
+        cat.clues.forEach(function (c) { var v = Edits.get('clue', c.q + '|' + c.a); if (typeof v === 'object') { c.q = v.q; c.a = v.a; } });
+      }); });
+      draw(game);
+    }).catch(fail);
+  }
+})();
+</script>
+</body>
+</html>

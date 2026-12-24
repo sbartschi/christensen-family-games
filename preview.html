@@ -24,6 +24,7 @@ nav button[aria-pressed="true"],.row button.save{background:#FF9A3D;border-color
 <script src="bartschi/questions.js"></script>
 <script src="bartschi/most-likely/prompts.js"></script>
 <script src="bartschi/bingo/items.js"></script>
+<script src="bartschi/jeopardy/clues.js"></script>
 <script>
 (function () {
   var params = new URLSearchParams(location.search), fam = params.get('family') === 'bartschi' ? 'bartschi' : 'christensen';
@@ -67,10 +68,12 @@ nav button[aria-pressed="true"],.row button.save{background:#FF9A3D;border-color
       one('label', q.label, 'Question ' + (i + 1) + ': wording on the sign-up form');
       one('match', q.game, 'Question ' + (i + 1) + ': wording in the games');
     });
-    if (game === 'jeopardy' && fam === 'bartschi') list.appendChild(el('p', 'Bartschi Jeopardy builds its clues from the sign-up answers. To reword them, edit the Match Game questions "in the games".'));
-    if (game === 'jeopardy' && fam === 'christensen') {
-      if (!rounds) { list.textContent = 'Could not load the clues. Refresh to try again.'; return; }
-      rounds.forEach(function (rd) {
+    if (game === 'jeopardy') {
+      var link = el('a', 'See the whole board with hover pop-ups'); link.href = 'board.html?family=' + fam; list.appendChild(link);
+      var shown = fam === 'bartschi' ? [{ name: 'Round 1', base: 100, categories: BARTSCHI_ROUND1 }] : rounds;
+      if (fam === 'bartschi') list.appendChild(el('p', 'The Family Round is built from the sign-up answers. To reword it, edit the Match Game questions "in the games".'));
+      if (!shown) { list.appendChild(el('p', 'Could not load the clues. Refresh to try again.')); return; }
+      shown.forEach(function (rd) {
         rd.categories.forEach(function (cat) {
           list.appendChild(el('h2', rd.name + ': ' + Edits.get('cat', cat.name)));
           one('cat', cat.name, 'Category name');
