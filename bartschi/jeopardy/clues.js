@@ -22,8 +22,8 @@
       c('Players mine blocks, build anything they like, and run from Creepers', 'Minecraft', 'minecraft.jpg'),
       c('Rocket-powered cars play soccer with a giant ball', 'Rocket League', 'rocket-league.jpg'),
       c('Players fight as stormtroopers, rebels, Jedi and Sith in huge online battles', 'Star Wars Battlefront', 'battlefront.jpg'),
-      c('The hero is the Dragonborn, who can shout at dragons in a snowy northern land', 'Skyrim', 'skyrim.jpg'),
-      c('Players choose the Horde or the Alliance and quest across Azeroth', 'World of Warcraft', 'wow.jpg')
+      c('Players choose the Horde or the Alliance and quest across Azeroth', 'World of Warcraft', 'wow.jpg'),
+      c('A lone warrior faces a dragon in a snowy northern land', 'Skyrim', 'skyrim.jpg')
     ]},
     { name: 'Florida Man or Myth?', sub: 'True or false', clues: [
       c('True or false: a Florida man tossed a live alligator through a Wendy’s drive-thru window', 'True', '', 'It happened in 2015. The gator was about 3.5 feet long'),
@@ -54,6 +54,13 @@
       c('The largest city in Montana, lined by sandstone cliffs called the Rims', 'Billings', 'billings.jpg'),
       c('The state capital, where the main street is called Last Chance Gulch', 'Helena', 'helena.jpg'),
       c('A city on the Missouri River known for its waterfalls and the C.M. Russell Museum', 'Great Falls', 'great-falls.jpg')
+    ]},
+    { name: '80s Pop', sub: 'Name the artist', clues: [
+      c('Who released the album Thriller in 1982?', 'Michael Jackson'),
+      c('Who had a hit with Like a Virgin?', 'Madonna'),
+      c('Who sang Girls Just Want to Have Fun?', 'Cyndi Lauper'),
+      c('Which British duo sang Wake Me Up Before You Go-Go?', 'Wham!'),
+      c('Which band had a hit with Africa?', 'Toto')
     ]}
   ];
   var FAMILY = { color: 'Favorite color', movie: 'Favorite movie', food: 'Favorite food', band: 'Favorite band', live: 'Dream place to live' };
