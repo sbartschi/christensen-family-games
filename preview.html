@@ -70,7 +70,7 @@ nav button[aria-pressed="true"],.row button.save{background:#FF9A3D;border-color
     });
     if (game === 'jeopardy') {
       var link = el('a', 'See the whole board with hover pop-ups'); link.href = 'board.html?family=' + fam; list.appendChild(link);
-      var shown = fam === 'bartschi' ? [{ name: 'Round 1', base: 100, categories: BARTSCHI_ROUND1 }] : rounds;
+      var shown = fam === 'bartschi' ? [{ name: 'Round 1', base: 100, categories: BARTSCHI_ROUND1 }, { name: 'Round 2', base: 200, categories: BARTSCHI_ROUND2 }] : rounds;
       if (fam === 'bartschi') list.appendChild(el('p', 'The Family Round is built from the sign-up answers. To reword it, edit the Match Game questions "in the games".'));
       if (!shown) { list.appendChild(el('p', 'Could not load the clues. Refresh to try again.')); return; }
       shown.forEach(function (rd) {

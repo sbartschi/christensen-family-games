@@ -1,4 +1,4 @@
-/* Bartschi Jeopardy. Round 1 is written here; Round 2 is built from the sign-up answers.
+/* Bartschi Jeopardy. Rounds 1 and 2 are written here; the Family Round is built from the sign-up answers.
    "img" is optional: save the picture in images/ with that file name and it appears with the clue. */
 (function () {
   'use strict';
@@ -33,6 +33,29 @@
       c('True or false: a Florida man tried to cross the Atlantic Ocean in a giant homemade hamster wheel', 'True', '', 'The Coast Guard stopped him off Georgia in 2023')
     ]}
   ];
+  window.BARTSCHI_ROUND2 = [
+    { name: 'Montana Griz', sub: 'Grizzlies facts', clues: [
+      c('What are the two official colors of the Montana Grizzlies?', 'Maroon and silver'),
+      c('Which in-state rival do the Griz play in the Brawl of the Wild?', 'The Montana State Bobcats'),
+      c('What is the name of the Griz mascot?', 'Monte'),
+      c('What is the name of the stadium where the Griz play football?', 'Washington-Grizzly Stadium'),
+      c('In what year did the Griz football team win its first national championship?', '1995')
+    ]},
+    { name: 'Name That Cheese', sub: 'Name the cheese', clues: [
+      c('A firm cheese, often orange or white, that is the classic choice for mac and cheese', 'Cheddar', 'cheddar.jpg'),
+      c('A pale cheese full of round holes', 'Swiss', 'swiss.jpg'),
+      c('A soft French cheese with an edible white rind', 'Brie', 'brie.jpg'),
+      c('A crumbly, salty white cheese from Greece, stored in brine', 'Feta', 'feta.jpg'),
+      c('A mild, nutty Dutch cheese that often comes in wheels coated in wax', 'Gouda', 'gouda.jpg')
+    ]},
+    { name: 'Montana Cities', sub: 'Name the city', clues: [
+      c('Home of the University of Montana, where the Clark Fork River runs through town', 'Missoula', 'missoula.jpg'),
+      c('Home of Montana State University, near Big Sky ski country', 'Bozeman', 'bozeman.jpg'),
+      c('The largest city in Montana, lined by sandstone cliffs called the Rims', 'Billings', 'billings.jpg'),
+      c('The state capital, where the main street is called Last Chance Gulch', 'Helena', 'helena.jpg'),
+      c('A city on the Missouri River known for its waterfalls and the C.M. Russell Museum', 'Great Falls', 'great-falls.jpg')
+    ]}
+  ];
   var FAMILY = { color: 'Favorite color', movie: 'Favorite movie', food: 'Favorite food', band: 'Favorite band', live: 'Dream place to live' };
   function hash(t) { var h = 7; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h; }
   function familyRound(data) {
@@ -50,8 +73,8 @@
     return out;
   }
   /* Round 1 with the owner's edits laid over it. */
-  window.bartschiRound1 = function () {
-    return window.BARTSCHI_ROUND1.map(function (cat) {
+  window.bartschiRound = function (cats) {
+    return cats.map(function (cat) {
       return { name: window.Edits.get('cat', cat.name), sub: cat.sub, clues: cat.clues.map(function (cl) {
         var v = window.Edits.get('clue', cl.q + '|' + cl.a), e = typeof v === 'object';
         return { q: e ? v.q : cl.q, a: e ? v.a : cl.a, img: cl.img, note: cl.note };
@@ -59,8 +82,9 @@
     });
   };
   window.bartschiGame = function (data) {
-    var rounds = [{ name: 'Round 1', base: 100, categories: window.bartschiRound1() }];
-    if (data && data.people.length >= 2) rounds.push({ name: 'Family Round', base: 200, categories: familyRound(data) });
+    var rounds = [{ name: 'Round 1', base: 100, categories: window.bartschiRound(window.BARTSCHI_ROUND1) },
+      { name: 'Round 2', base: 200, categories: window.bartschiRound(window.BARTSCHI_ROUND2) }];
+    if (data && data.people.length >= 2) rounds.push({ name: 'Family Round', base: 300, categories: familyRound(data) });
     return { rounds: rounds };
   };
 })();
