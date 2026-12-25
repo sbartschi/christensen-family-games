@@ -9,7 +9,7 @@
       c('A queen with ice powers runs away and her sister goes after her', 'Frozen', 'frozen.jpg'),
       c('A chief’s daughter sails past the reef with the demigod Maui', 'Moana', 'moana.jpg'),
       c('A hotshot race car gets stranded in a sleepy town on Route 66', 'Cars', 'cars.jpg'),
-      c('A super-strong young man trains with Phil to earn his way back to Mount Olympus', 'Hercules', 'hercules.jpg')
+      c('A young man has to prove himself a true hero before he can go back home', 'Hercules', 'hercules.jpg')
     ]},
     { name: 'Star Wars Facts', sub: 'The story', clues: [
       c('Who is Luke Skywalker’s twin sister?', 'Princess Leia'),
