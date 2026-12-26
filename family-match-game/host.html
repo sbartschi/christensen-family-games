@@ -21,7 +21,7 @@
 <script src="config.js"></script>
 <script src="data.js"></script>
 <script src="qrcode.js"></script>
-<script src="engine.js?v=5"></script>
+<script src="engine.js?v=6"></script>
 <script src="common.js?v=3"></script>
 <script>
 (function () {
@@ -88,7 +88,8 @@
     return '<div class="hbar"><span class="pill">Round ' + (S.r + 1) + ' of ' + S.order.length + ' results</span></div>' +
       '<h2 class="q-big" style="font-size:2.4rem">' + esc(data.questions[q]) + '</h2>' +
       '<div class="reveal"><div class="groups">' + groups + '</div><div><p class="h-sub" style="margin-bottom:.5rem">Leaderboard</p><ul class="lb">' + top + '</ul></div></div>' +
-      foot('next', S.r + 1 >= S.order.length ? 'See final scores' : 'Next round');
+      foot('next', S.r + 1 >= S.order.length ? 'See final scores' : 'Next round',
+        S.r + 1 >= S.order.length ? '' : '<button class="btn ghost" data-act="finish">End game now</button>');
   }
   function final() {
     var b = host.board(), spots = [[1, 'p2', '🥈'], [0, 'p1', '🏆'], [2, 'p3', '🥉']];
@@ -160,6 +161,7 @@
     else if (a === 'remove') p = host.remove(+b.getAttribute('data-i'));
     else if (a === 'start') p = host.start();
     else if (a === 'next') p = host.next();
+    else if (a === 'finish') p = host.finish();
     else if (a === 'end') p = host.endRound();
     else if (a === 'again') p = host.playAgain();
     if (p) { b.disabled = true; p.catch(function () { b.disabled = false; UI.toast('Could not reach the database. Trying again.'); }); }

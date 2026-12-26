@@ -99,6 +99,7 @@
       else h += '<p class="h-sub" style="text-align:center">' + (!S.winners.length ? 'No votes in time' : S.winners.length > 1 ? 'It’s a tie' : 'The family picks') + '</p><div class="winners">' +
         S.winners.map(function (i) { return '<div class="win">' + avatar(names[i]) + ' ' + esc(names[i]) + '<small>' + S.top + (S.top === 1 ? ' vote' : ' votes') + '</small></div>'; }).join('') + '</div>' +
         btn('next', S.r + 1 >= S.order.length ? 'See final scores' : 'Next question');
+      if (S.phase === 'reveal' && S.r + 1 < S.order.length) h = h.replace(/<div class="hfoot">(?!.*<div class="hfoot">)/, '<div class="hfoot"><button class="btn ghost" data-act="finish">End game now</button>');
     }
     if (S.phase === 'round' || S.phase === 'reveal') h += '<div style="margin-top:auto;display:flex;align-items:center;gap:1rem"><div style="width:9rem;background:#fff;border-radius:.6rem;flex:none">' + UI.qrSvg(url) + '</div><p class="h-sub" style="margin:0">Locked out? Scan, then tap your name<br>Game code <b>' + esc(code) + '</b></p></div>';
     if (h !== drawn) {
@@ -129,6 +130,7 @@
       S.order = ML_PROMPTS.map(function (_, i) { return [Math.random(), i]; }).sort().slice(0, S.rounds).map(function (x) { return x[1]; });
       S.game++; S.r = 0; S.points = {}; S.phase = 'round'; votes = {}; S.endsAt = Date.now() + SECONDS * 1000;
     }
+    else if (a === 'finish') S.phase = 'final';
     else if (a === 'next') { if (S.r + 1 >= S.order.length) S.phase = 'final'; else { S.r++; S.phase = 'round'; votes = {}; S.endsAt = Date.now() + SECONDS * 1000; } }
     else lobby();
     render(); save().catch(function () { UI.toast('Could not reach the database. Try again.'); });

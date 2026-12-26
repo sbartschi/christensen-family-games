@@ -372,6 +372,14 @@
       return this._commit();
     });
   };
+  /* Skip the remaining rounds and go to the final leaderboard. */
+  H.finish = function () {
+    return this.run(function () {
+      if (this.S.phase !== 'reveal') return;
+      this.S.phase = 'final';
+      return this._commit();
+    });
+  };
   H._toLobby = function () {
     this.S = this.fresh({ game: this.S.game, v: this.S.v, rounds: this.S.rounds });
     return this._commit();
