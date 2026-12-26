@@ -207,6 +207,14 @@
     <h1>Bartschi Family Jeopardy</h1>
     <p>Two rounds of movies, games, cheese, Montana and more, then a Family Round that comes from the sign-up answers. Pick your teams and play.</p>
     <div class="field">
+      <label for="numRounds">Game length</label>
+      <select id="numRounds">
+        <option value="1" selected>1 round (short)</option>
+        <option value="2">2 rounds</option>
+        <option value="3">2 rounds plus Family Round</option>
+      </select>
+    </div>
+    <div class="field">
       <label for="numTeams">Number of teams</label>
       <select id="numTeams">
         <option value="2">2 teams</option>
@@ -286,6 +294,8 @@
 /* Clues live in clues.js */
 const IMG_DIR = 'images/';
 let GAME = { rounds: [] };
+let ALL = { rounds: [] };
+function pick(len){ GAME = bartschiLength(ALL, len || 3); }
 
 /* =====================================================================
    GAME ENGINE: no need to edit below this line
@@ -324,7 +334,8 @@ function drawNameFields(){
 }
 function startGame(){
   const names = [...$('teamNames').querySelectorAll('input')].map((x, i) => x.value.trim() || ('Team ' + (i + 1)));
-  state = { teams: names.map(n => ({ name: n, score: 0 })), used: {}, round: 0, started: true };
+  state = { teams: names.map(n => ({ name: n, score: 0 })), used: {}, round: 0, started: true, len: +$('numRounds').value };
+  pick(state.len);
   save(); showGame();
 }
 function showGame(){
@@ -492,10 +503,11 @@ document.addEventListener('keydown', e => {
 
 drawNameFields();
 function ready(data, message){
-  GAME = bartschiGame(data);
+  ALL = bartschiGame(data);
+  GAME = ALL;
   $('loadMsg').textContent = message;
   $('startBtn').disabled = false;
-  if(load()){ if(!GAME.rounds[state.round]) state.round = 0; showGame(); }
+  if(load()){ pick(state.len); if(!GAME.rounds[state.round]) state.round = 0; showGame(); }
 }
 window.Roster.load().then(data => {
   data.suggestions.forEach(t => { const li = document.createElement('li'); li.textContent = t; $('ideaList').appendChild(li); });

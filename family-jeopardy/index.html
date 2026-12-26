@@ -207,6 +207,13 @@
     <h1>Christensen Family Jeopardy</h1>
     <p>Two rounds, 14 categories, 70 clues. Pick your teams and play.</p>
     <div class="field">
+      <label for="numRounds">Game length</label>
+      <select id="numRounds">
+        <option value="1" selected>1 round (short)</option>
+        <option value="2">2 rounds (full game)</option>
+      </select>
+    </div>
+    <div class="field">
       <label for="numTeams">Number of teams</label>
       <select id="numTeams">
         <option value="2">2 teams</option>
@@ -413,6 +420,11 @@ const GAME = { rounds: [
 /* =====================================================================
    GAME ENGINE: no need to edit below this line
    ===================================================================== */
+/* The 1-round game uses these categories. Picked by their original names, before any edits. */
+const FULL = GAME.rounds.slice();
+const SHORT_NAMES = ['Family Birthdays', 'California Coast', 'Surf Breaks', 'Disney Movies', 'Where They Served', 'BYU Sports'];
+const SHORT = { name: 'Round 1', base: 100, categories: SHORT_NAMES.map(n => FULL.flatMap(r => r.categories).find(c => c.name === n)) };
+function pick(len){ GAME.rounds = len === 1 ? [SHORT] : FULL; }
 const SAVE_KEY = 'christensenJeopardyV1';
 const $ = id => document.getElementById(id);
 let state = { teams: [], used: {}, round: 0, started: false };
@@ -447,7 +459,8 @@ function drawNameFields(){
 }
 function startGame(){
   const names = [...$('teamNames').querySelectorAll('input')].map((x, i) => x.value.trim() || ('Team ' + (i + 1)));
-  state = { teams: names.map(n => ({ name: n, score: 0 })), used: {}, round: 0, started: true };
+  state = { teams: names.map(n => ({ name: n, score: 0 })), used: {}, round: 0, started: true, len: +$('numRounds').value };
+  pick(state.len);
   save(); showGame();
 }
 function showGame(){
@@ -620,9 +633,9 @@ document.addEventListener('keydown', e => {
 });
 
 drawNameFields();
-if(load()) showGame();
+if(load()){ pick(state.len); showGame(); }
 window.Edits.load('christensen').then(() => {
-  GAME.rounds.forEach(rd => rd.categories.forEach(cat => {
+  FULL.forEach(rd => rd.categories.forEach(cat => {
     cat.name = window.Edits.get('cat', cat.name);
     cat.clues.forEach(cl => { const v = window.Edits.get('clue', cl.q + '|' + cl.a); if(typeof v === 'object'){ cl.q = v.q; cl.a = v.a; } });
   }));

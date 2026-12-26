@@ -88,6 +88,15 @@
       }) };
     });
   };
+  var SHORT = ['Disney Movies', 'Star Wars Facts', 'Video Games', 'Florida Man or Myth?', 'Name That Cheese', 'Montana Cities'];
+  /* len 1: one short round; 2: both written rounds; 3: plus the Family Round */
+  window.bartschiLength = function (game, len) {
+    if (len === 1) {
+      var cats = window.BARTSCHI_ROUND1.concat(window.BARTSCHI_ROUND2).filter(function (c) { return SHORT.indexOf(c.name) >= 0; });
+      return { rounds: [{ name: 'Round 1', base: 100, categories: window.bartschiRound(cats) }] };
+    }
+    return { rounds: len === 2 ? game.rounds.slice(0, 2) : game.rounds };
+  };
   window.bartschiGame = function (data) {
     var rounds = [{ name: 'Round 1', base: 100, categories: window.bartschiRound(window.BARTSCHI_ROUND1) },
       { name: 'Round 2', base: 200, categories: window.bartschiRound(window.BARTSCHI_ROUND2) }];
