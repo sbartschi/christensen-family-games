@@ -82,5 +82,9 @@
       [{ label: 'Close' }]);
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
-  window.UI = { esc: esc, avatar: avatar, toast: toast, status: status, every: every, qrSvg: qrSvg, modal: modal, closeModal: closeModal, showJoin: showJoin };
+  /* Positions of the names in alphabetical order. Only the display is sorted; positions identify players. */
+  function az(names) {
+    return names.map(function (_, i) { return i; }).sort(function (a, b) { return names[a].localeCompare(names[b]); });
+  }
+  window.UI = { az: az, esc: esc, avatar: avatar, toast: toast, status: status, every: every, qrSvg: qrSvg, modal: modal, closeModal: closeModal, showJoin: showJoin };
 })();

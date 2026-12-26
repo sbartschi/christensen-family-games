@@ -17,7 +17,7 @@
 <script src="../config.js"></script>
 <script src="../../family-match-game/qrcode.js"></script>
 <script src="../../family-match-game/engine.js"></script>
-<script src="../../family-match-game/common.js"></script>
+<script src="../../family-match-game/common.js?v=3"></script>
 <script>
 (function () {
   'use strict';
@@ -29,7 +29,8 @@
   try { me = JSON.parse(localStorage.getItem(STORE)); } catch (e) {}
   function msg(t, p) { return '<div class="center"><h1>' + t + '</h1><p>' + p + '</p></div>'; }
   function grid(names, act, on) {
-    return '<div class="grid">' + names.map(function (n, i) {
+    return '<div class="grid">' + UI.az(names).map(function (i) {
+      var n = names[i];
       return '<button data-act="' + act + '" data-i="' + i + '"' + (on(i) ? ' class="taken"' : '') + '>' + avatar(n) + '<span>' + esc(n) + '</span></button>';
     }).join('') + '</div>';
   }

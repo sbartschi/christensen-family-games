@@ -18,7 +18,7 @@
 <script src="../family-match-game/config.js"></script>
 <script src="../family-match-game/qrcode.js"></script>
 <script src="../family-match-game/engine.js"></script>
-<script src="../family-match-game/common.js"></script>
+<script src="../family-match-game/common.js?v=3"></script>
 <script src="../family-match-game/data.js"></script>
 <script src="../bartschi/most-likely/prompts.js"></script>
 <script>
@@ -82,7 +82,7 @@
     var h, url = FM.joinUrl(location, code);
     if (S.phase === 'lobby') {
       h = '<div><h1 class="h-title">Most likely to…</h1><p class="h-sub">Scan the code with your phone, then tap your name</p></div><div class="lobby"><div><div class="qrbox">' + UI.qrSvg(url) + '</div><div class="code">Game code <b id="code">' + esc(code) + '</b></div></div><div><p class="h-sub">' + joined.length + ' of ' + names.length + ' joined</p><div class="players">' +
-        names.map(function (n, i) { return '<div class="pl' + (joined.indexOf(i) >= 0 ? ' in' : '') + '">' + avatar(n) + '<span>' + esc(n) + '</span></div>'; }).join('') + '</div></div></div>' +
+        UI.az(names).map(function (i) { var n = names[i]; return '<div class="pl' + (joined.indexOf(i) >= 0 ? ' in' : '') + '">' + avatar(n) + '<span>' + esc(n) + '</span></div>'; }).join('') + '</div></div></div>' +
         '<div class="opts"><span class="lab">Questions</span>' + [10, 15, ML_PROMPTS.length].map(function (n) { return '<button class="seg" data-act="rounds" data-n="' + n + '" aria-pressed="' + (S.rounds === n) + '">' + n + '</button>'; }).join('') + '</div>' + btn('start', 'Start game', !joined.length);
     } else if (S.phase === 'final') {
       var board = joined.map(function (i) { return { n: names[i], p: S.points[FM.key(i)] || 0 }; }).sort(function (a, b) { return b.p - a.p; });

@@ -23,7 +23,7 @@
 <script src="../roster.js"></script>
 <script src="../../family-match-game/qrcode.js"></script>
 <script src="../../family-match-game/engine.js?v=2"></script>
-<script src="../../family-match-game/common.js"></script>
+<script src="../../family-match-game/common.js?v=3"></script>
 <script>
 window.Roster.load().then(function (loaded) {
   'use strict';
@@ -50,7 +50,8 @@ window.Roster.load().then(function (loaded) {
   function lobby() {
     var S = host.S, url = FM.joinUrl(location, host.code), joined = host.joined();
     var bots = joined.filter(function (i) { return host.claims[FM.key(i)].bot; });
-    var chips = data.people.map(function (p, i) {
+    var chips = UI.az(data.people.map(function (p) { return p.n; })).map(function (i) {
+      var p = data.people[i];
       var c = host.claims[FM.key(i)];
       return '<div class="pl' + (c ? ' in' : '') + '">' + avatar(p.n) + '<span>' + esc(p.n) + (c && c.bot ? '<small>Practice</small>' : '') + '</span>' +
         (c ? '<button data-act="remove" data-i="' + i + '" aria-label="Remove ' + esc(p.n) + '">×</button>' : '') + '</div>';
@@ -79,7 +80,7 @@ window.Roster.load().then(function (loaded) {
   function reveal() {
     var S = host.S, q = S.order[S.r];
     var groups = FM.pool(data, q).map(function (a) {
-      var names = data.people.filter(function (p) { return p.a[q] === a; }).map(function (p) {
+      var names = data.people.filter(function (p) { return p.a[q] === a; }).sort(function (x, y) { return x.n.localeCompare(y.n); }).map(function (p) {
         return '<span class="nm">' + esc(p.n) + (p.ph && p.ph.indexOf(q) >= 0 ? ' (placeholder)' : '') + '</span>';
       }).join('');
       return '<div class="grp"><b>' + esc(a) + '</b>' + names + '</div>';

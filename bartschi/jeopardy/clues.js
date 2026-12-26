@@ -74,7 +74,7 @@
       var picks = Array.from(who.keys()).sort(function (x, y) { return hash(q + x) - hash(q + y); }).slice(0, 5)
         .sort(function (x, y) { return who.get(y).length - who.get(x).length; });
       out.push({ name: FAMILY[question.id], sub: 'Name the person', clues: picks.map(function (v) {
-        return c(data.questions[q] + ': ' + v + '. Who is it?', who.get(v).join(', '), '', who.get(v).length > 1 ? 'Any one of these names counts' : '');
+        return c(data.questions[q] + ': ' + v + '. Who is it?', who.get(v).slice().sort().join(', '), '', who.get(v).length > 1 ? 'Any one of these names counts' : '');
       }) });
     });
     return out;
