@@ -22,7 +22,7 @@
 <script src="../questions.js"></script>
 <script src="../roster.js"></script>
 <script src="../../family-match-game/qrcode.js"></script>
-<script src="../../family-match-game/engine.js?v=2"></script>
+<script src="../../family-match-game/engine.js?v=3"></script>
 <script src="../../family-match-game/common.js?v=3"></script>
 <script>
 window.Roster.load().then(function (loaded) {
@@ -75,7 +75,8 @@ window.Roster.load().then(function (loaded) {
     return '<div class="hbar"><span class="pill">Round ' + (S.r + 1) + ' of ' + S.order.length + '</span><span class="pill" id="locks">' + lockedText() + '</span><span class="timer" id="time">' + left + '</span></div>' +
       '<div class="bar"><i id="bar" style="width:' + (left / FM.ROUND_SECONDS * 100) + '%"></i></div>' +
       '<div><p class="h-sub">Match each family member to their answer</p><h2 class="q-big">' + esc(data.questions[q]) + '</h2></div>' +
-      '<div><p class="h-sub" style="margin-bottom:.6rem">Possible answers</p><div class="pool">' + FM.pool(data, q).map(function (a) { return '<span>' + esc(a) + '</span>'; }).join('') + '</div></div>';
+      '<div><p class="h-sub" style="margin-bottom:.6rem">Possible answers</p><div class="pool">' + FM.pool(data, q).map(function (a) { return '<span>' + esc(a) + '</span>'; }).join('') + '</div></div>' +
+      foot('end', 'End round now');
   }
   function reveal() {
     var S = host.S, q = S.order[S.r];
@@ -159,6 +160,7 @@ window.Roster.load().then(function (loaded) {
     else if (a === 'remove') p = host.remove(+b.getAttribute('data-i'));
     else if (a === 'start') p = host.start();
     else if (a === 'next') p = host.next();
+    else if (a === 'end') p = host.endRound();
     else if (a === 'again') p = host.playAgain();
     if (p) { b.disabled = true; p.catch(function () { b.disabled = false; UI.toast('Could not reach the database. Trying again.'); }); }
   });

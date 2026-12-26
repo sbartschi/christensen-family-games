@@ -9,7 +9,7 @@
 (function (root) {
   'use strict';
 
-  var ROUND_SECONDS = 90;
+  var ROUND_SECONDS = 60;
   var PER_ROUND = 5; // how many people each phone matches in a round
   var LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I or O
 
@@ -348,6 +348,19 @@
       S.order = shuffle(this.data.questions.map(function (_, i) { return i; }), this.random).slice(0, S.rounds);
       this._startRound();
       return this._commit();
+    });
+  };
+  /* The host ends a round early. Locked-in picks keep their speed bonus; unfinished picks count as they are. */
+  H.endRound = function () {
+    return this.run(function () {
+      var self = this, S = this.S;
+      if (S.phase !== 'round') return;
+      return this.db.get(this.code).then(function (room) {
+        var picks = (room && room.picks) || {};
+        self._collect(picks);
+        self._score(picks);
+        return self._commit();
+      });
     });
   };
   H.next = function () {
