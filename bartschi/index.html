@@ -96,6 +96,7 @@
   .joinRow button:hover{background:var(--tile);}
   #joinMsg{min-height:22px; color:#9A1F42; font-weight:700;}
   footer{margin-top:28px; font-size:14px; opacity:.75;}
+  details.join:not([open]){display:block;}
 </style>
 </head>
 <body>
@@ -106,12 +107,19 @@
 </header>
 
 <main>
-  <section class="join" aria-labelledby="qrTitle" style="margin:0 0 22px;justify-items:center;text-align:center">
-    <h2 id="qrTitle">Add your answers</h2>
+  <details class="join" id="qrBox" open style="margin:0 0 22px;justify-items:center;text-align:center">
+    <summary style="cursor:pointer;font-family:var(--display);font-size:clamp(22px,3vw,30px);color:var(--pacific)">Add your answers</summary>
     <p>Scan with your phone camera and answer 10 quick questions</p>
     <div id="signupQr" role="img" aria-label="QR code for the sign-up form" style="width:min(280px,100%);background:#fff;border-radius:8px"></div>
     <p><a href="signup/" style="color:var(--pacific)">Or tap here to fill it out</a></p>
-  </section>
+  </details>
+  <script>
+  (function(){
+    var box = document.getElementById('qrBox');
+    try { if(localStorage.getItem('bartschi:qrClosed')) box.open = false; } catch(e) {}
+    box.addEventListener('toggle', function(){ try { localStorage.setItem('bartschi:qrClosed', box.open ? '' : '1'); } catch(e) {} });
+  })();
+  </script>
   <p><a class="btn primary" href="signup/">New here? Fill out your answers</a> <a class="btn ghost" href="../">Christensen games</a></p>
   <section class="filters" aria-label="Filter games">
     <div class="group" role="group" aria-label="Game length">
