@@ -57,9 +57,11 @@ h2{margin:22px 0 8px}.wrap{overflow-x:auto}.board{display:grid;gap:6px;grid-temp
       main.appendChild(el('h2', '', rd.name));
       var wrap = el('div', 'wrap'), board = el('div', 'board');
       board.style.setProperty('--cols', rd.categories.length);
+      var rows = Math.max.apply(null, rd.categories.map(function (c) { return c.clues.length; }));
+      board.style.gridTemplateRows = 'repeat(' + (rows + 1) + ', auto)';
       rd.categories.forEach(function (cat) {
         board.appendChild(el('div', 'cat', cat.name));
-        for (var i = 0; i < 5; i++) {
+        for (var i = 0; i < rows; i++) {
           var clue = cat.clues[i];
           if (!clue) { board.appendChild(el('div')); continue; }
           (function (clue, label, value) {
