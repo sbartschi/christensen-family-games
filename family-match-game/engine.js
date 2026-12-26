@@ -9,7 +9,7 @@
 (function (root) {
   'use strict';
 
-  var ROUND_SECONDS = 60;
+  var ROUND_SECONDS = 90;
   var LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I or O
 
   function key(i) { return 'p' + i; }

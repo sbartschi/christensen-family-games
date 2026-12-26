@@ -145,7 +145,7 @@
 
     var hostAgain = makeHost();
     await hostAgain.init();
-    check(hostAgain.code === code && hostAgain.S.phase === 'round' && hostAgain.S.locks.p0.left === 50 && hostAgain.secondsLeft() === 50, 'host recovers its state after a refresh', results);
+    check(hostAgain.code === code && hostAgain.S.phase === 'round' && hostAgain.S.locks.p0.left === 80 && hostAgain.secondsLeft() === 80, 'host recovers its state after a refresh', results);
     host = hostAgain;
 
     await db.put(code + '/picks/p2', { id: phones[2].me.id, game: host.S.game, round: 0, locked: true, assign: { p0: 'Not a real answer' } });
@@ -160,13 +160,13 @@
     await db.remove(code + '/picks/p2');
 
     /* Phones 2 to 5 never lock: time runs out. */
-    time += 49000;
+    time += 79000;
     await host.poll();
     check(host.S.phase === 'round', 'round is still open at 1 second left', results);
     time += 3000;
     await host.poll();
     check(host.S.phase === 'reveal', 'timeout ends the round', results);
-    check(host.S.result.p0.correct === 13 && host.S.result.p0.pts === 1300 + 75, 'full score with speed bonus (50 seconds left = 1375)', results);
+    check(host.S.result.p0.correct === 13 && host.S.result.p0.pts === 1300 + 120, 'full score with speed bonus (80 seconds left = 1420)', results);
     check(host.S.result.p1.correct === 4 && host.S.result.p1.pts === 400, 'timed-out picks count with no speed bonus', results);
     check(host.S.result.p3.pts === 0, 'a player with no picks scores 0', results);
     await all();
@@ -214,7 +214,7 @@
     await host.poll();
     await newPhone2.poll();
     check(newPhone2.locked, 'a player who already locked in stays locked after rejoining', results);
-    time += 62000;
+    time += 92000;
     await host.poll();
     check(host.S.result.p1.correct === 2, 'rejoined picks are scored at timeout', results);
     phones[0] = newPhone2; phones[1] = newPhone;
@@ -229,7 +229,7 @@
     await host.start();
     check(host.S.order.length === 12, '12 rounds can be selected', results);
     for (var step = 0; step < 100 && host.S.phase !== 'final'; step++) {
-      if (host.S.phase === 'round') { time += 62000; await host.poll(); } else await host.next();
+      if (host.S.phase === 'round') { time += 92000; await host.poll(); } else await host.next();
     }
     check(host.S.phase === 'final' && host.board().length === 13, 'a full 12-round game with practice players finishes', results);
 

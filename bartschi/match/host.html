@@ -106,7 +106,8 @@ window.Roster.load().then(function (loaded) {
   function render() {
     if (!host.S) return;
     var phase = host.S.phase;
-    el.innerHTML = { lobby: lobby, round: round, reveal: reveal, final: final }[phase]();
+    el.innerHTML = { lobby: lobby, round: round, reveal: reveal, final: final }[phase]() +
+      (phase === 'round' || phase === 'reveal' ? '<div style="margin-top:auto;display:flex;align-items:center;gap:1rem"><div style="width:9rem;background:#fff;border-radius:.6rem;flex:none">' + UI.qrSvg(FM.joinUrl(location, host.code)) + '</div><p class="h-sub" style="margin:0">Locked out? Scan, then tap your name<br>Game code <b>' + esc(host.code) + '</b></p></div>' : '');
     if (phase === 'final' && shownPhase !== 'final' && window.sgConfetti) window.sgConfetti();
     shownPhase = phase;
     document.getElementById('qrBtn').hidden = false;
