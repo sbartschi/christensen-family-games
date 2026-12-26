@@ -10,7 +10,7 @@
   'use strict';
 
   var ROUND_SECONDS = 60;
-  var PER_ROUND = 5; // how many people each phone matches in a round
+  var PER_ROUND = 7; // how many people each phone matches in a round
   var LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I or O
 
   function key(i) { return 'p' + i; }
@@ -107,14 +107,14 @@
   }
   var H = Host.prototype;
 
-  /* The people this player matches this round: a random 5 others when there are more than 5 people. */
+  /* The people this player matches this round: a random 7 others (everyone else if there are fewer). */
   H.targetsFor = function (i) {
     var saved = this.S.targets && this.S.targets[key(i)];
     return saved ? list(saved) : this.data.people.map(function (_, j) { return j; });
   };
   H._pickTargets = function () {
     var self = this, all = this.data.people.map(function (_, j) { return j; }), out = {};
-    if (all.length <= PER_ROUND) return out;
+    if (all.length < 2) return out;
     all.forEach(function (i) {
       var others = all.filter(function (j) { return j !== i; });
       out[key(i)] = shuffle(others, self.random).slice(0, PER_ROUND).sort(function (a, b) { return a - b; });

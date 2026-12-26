@@ -131,7 +131,7 @@
     function answers(phone, n) { return phone.view.targets.slice(0, n).map(function (k) { return [k, data.people[k].a[host.S.order[host.S.r]]]; }); }
     async function fill(phone, n) { for (var x of answers(phone, n)) await phone.choose(x[0], x[1]); }
 
-    check(phones.slice(0, 5).every(function (ph) { return ph.view.targets.length === 5 && ph.view.targets.indexOf(ph.me.i) < 0; }), 'each phone gets 5 people to match, never itself', results);
+    check(phones.slice(0, 5).every(function (ph) { return ph.view.targets.length === 7 && ph.view.targets.indexOf(ph.me.i) < 0; }), 'each phone gets 7 people to match, never itself', results);
     await fill(phones[0], 13);
     time += 10000;
     await phones[0].lock();
@@ -167,7 +167,7 @@
     time += 3000;
     await host.poll();
     check(host.S.phase === 'reveal', 'timeout ends the round', results);
-    check(host.S.result.p0.correct === 5 && host.S.result.p0.pts === 500 + 75, 'full score with speed bonus (50 seconds left = 575)', results);
+    check(host.S.result.p0.correct === 7 && host.S.result.p0.pts === 700 + 75, 'full score with speed bonus (50 seconds left = 775)', results);
     check(host.S.result.p1.correct === 4 && host.S.result.p1.pts === 400, 'timed-out picks count with no speed bonus', results);
     check(host.S.result.p3.pts === 0, 'a player with no picks scores 0', results);
     await all();
