@@ -108,10 +108,13 @@
       if (player.locked) return message('Locked in', 'Waiting for everyone else');
       if (secondsLeft() <= 0) return message('Time is up', 'Look at the big screen');
       if (sel !== null && targets().indexOf(sel) < 0) sel = null;
-      var rows = targets().map(function (i) {
+      /* Matched names drop to the bottom; each group stays alphabetical. */
+      var order = targets().filter(function (i) { return !player.assign[FM.key(i)]; })
+        .concat(targets().filter(function (i) { return player.assign[FM.key(i)]; }));
+      var rows = order.map(function (i) {
         var n = list[i];
         var a = player.assign[FM.key(i)];
-        return '<button class="row' + (sel === i ? ' sel' : '') + '" data-act="name" data-i="' + i + '" aria-pressed="' + (sel === i) + '">' + avatar(n) + '<b>' + esc(n) + '</b><span class="a' + (a ? '' : ' empty') + '">' + (a ? esc(a) : 'Tap to match') + '</span></button>';
+        return '<button class="row' + (sel === i ? ' sel' : '') + '"' + (a && sel !== i ? ' style="opacity:.55"' : '') + ' data-act="name" data-i="' + i + '" aria-pressed="' + (sel === i) + '">' + avatar(n) + '<b>' + esc(n) + '</b><span class="a' + (a ? '' : ' empty') + '">' + (a ? esc(a) : 'Tap to match') + '</span></button>';
       }).join('');
       var chips = v.pool.map(function (a, i) {
         return '<button class="chip' + (sel !== null && player.assign[FM.key(sel)] === a ? ' on' : '') + '" data-act="pick" data-i="' + i + '"' + (sel === null ? ' disabled' : '') + '>' + esc(a) + '</button>';
