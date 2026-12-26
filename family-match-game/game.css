@@ -104,9 +104,9 @@ html.host body{background:var(--host)}
 /* PHONE */
 body.phone{background:var(--panel)}
 body.phone{height:100vh;height:100dvh;display:flex;flex-direction:column}
-#bar{width:100%;max-width:520px;margin:0 auto;display:flex;justify-content:space-between;gap:10px;
+nav#bar{width:100%;max-width:520px;margin:0 auto;display:flex;justify-content:space-between;gap:10px;
   padding:calc(8px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-right,0px)) 0 calc(14px + env(safe-area-inset-left,0px))}
-#bar .tool{padding:10px 14px}
+nav#bar .tool{padding:10px 14px}
 #phone{flex:1;min-height:0;width:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;
   padding:10px calc(14px + env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) calc(14px + env(safe-area-inset-left,0px));gap:10px}
 #phone h1{font-family:var(--display);font-size:1.6rem;margin:0}

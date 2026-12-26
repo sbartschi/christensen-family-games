@@ -76,12 +76,14 @@
     }
   }
 
+  /* The people to match this round (everyone if the host did not narrow it). */
+  function targets() {
+    var t = player.view && player.view.targets;
+    return t && t.length ? t : names().map(function (_, i) { return i; });
+  }
   function nextUnassigned(from) {
-    var n = names().length;
-    for (var i = 1; i <= n; i++) {
-      var j = (from + i) % n;
-      if (!player.assign[FM.key(j)]) return j;
-    }
+    var t = targets(), after = t.filter(function (j) { return j > from; }).concat(t.filter(function (j) { return j <= from; }));
+    for (var i = 0; i < after.length; i++) if (!player.assign[FM.key(after[i])]) return after[i];
     return null;
   }
 
@@ -103,8 +105,9 @@
     if (v.phase === 'round') {
       if (player.locked) return message('Locked in', 'Waiting for everyone else');
       if (secondsLeft() <= 0) return message('Time is up', 'Look at the big screen');
-      if (sel !== null && !list[sel]) sel = null;
-      var rows = list.map(function (n, i) {
+      if (sel !== null && targets().indexOf(sel) < 0) sel = null;
+      var rows = targets().map(function (i) {
+        var n = list[i];
         var a = player.assign[FM.key(i)];
         return '<button class="row' + (sel === i ? ' sel' : '') + '" data-act="name" data-i="' + i + '" aria-pressed="' + (sel === i) + '">' + avatar(n) + '<b>' + esc(n) + '</b><span class="a' + (a ? '' : ' empty') + '">' + (a ? esc(a) : 'Tap to match') + '</span></button>';
       }).join('');
@@ -114,14 +117,15 @@
       return '<div class="ph-top"><span>Round ' + (v.round + 1) + ' of ' + v.total + '</span><span class="t" id="time">' + secondsLeft() + '</span></div>' +
         '<div class="ph-q">' + esc(v.question) + '</div><div class="names">' + rows + '</div>' +
         '<div class="tray-l">' + (sel === null ? 'Tap a name to change it' : 'Pick the answer for ' + esc(list[sel])) + '</div><div class="tray">' + chips + '</div>' +
-        '<button class="btn" data-act="lock">Lock in answers (' + Object.keys(player.assign).length + ' of ' + list.length + ')</button>';
+        '<button class="btn" data-act="lock">Lock in answers (' + Object.keys(player.assign).length + ' of ' + targets().length + ')</button>';
     }
     if (v.phase === 'reveal') {
-      var results = v.rows.map(function (r, i) {
+      var results = targets().map(function (i) {
+        var r = v.rows[i];
         return '<div class="row ' + (r.ok ? 'ok' : 'bad') + '"><span class="mark" aria-label="' + (r.ok ? 'Correct' : 'Missed') + '">' + (r.ok ? '✓' : '✗') + '</span>' + avatar(list[i]) + '<b>' + esc(list[i]) + '</b><span class="a">' + esc(r.right) +
           (r.ok ? '' : '<span class="fix">You said ' + esc(r.yours || 'nothing') + '</span>') + '</span></div>';
       }).join('');
-      return '<div class="score-card"><div class="big">' + v.correct + ' of ' + list.length + '</div><p>+' + num(v.gained) + ' points, now in place ' + v.place + '</p></div>' +
+      return '<div class="score-card"><div class="big">' + v.correct + ' of ' + targets().length + '</div><p>+' + num(v.gained) + ' points, now in place ' + v.place + '</p></div>' +
         '<div class="names">' + results + '</div><p style="text-align:center">Look at the big screen for the next round</p>';
     }
     var medal = ['🏆', '🥈', '🥉'][v.place - 1];

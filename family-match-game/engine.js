@@ -10,6 +10,7 @@
   'use strict';
 
   var ROUND_SECONDS = 90;
+  var PER_ROUND = 5; // how many people each phone matches in a round
   var LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I or O
 
   function key(i) { return 'p' + i; }
@@ -106,6 +107,21 @@
   }
   var H = Host.prototype;
 
+  /* The people this player matches this round: a random 5 others when there are more than 5 people. */
+  H.targetsFor = function (i) {
+    var saved = this.S.targets && this.S.targets[key(i)];
+    return saved ? list(saved) : this.data.people.map(function (_, j) { return j; });
+  };
+  H._pickTargets = function () {
+    var self = this, all = this.data.people.map(function (_, j) { return j; }), out = {};
+    if (all.length <= PER_ROUND) return out;
+    all.forEach(function (i) {
+      var others = all.filter(function (j) { return j !== i; });
+      out[key(i)] = shuffle(others, self.random).slice(0, PER_ROUND).sort(function (a, b) { return a - b; });
+    });
+    return out;
+  };
+
   /* Run one thing at a time so polling and button taps never overlap. */
   H.run = function (fn) {
     var self = this;
@@ -186,11 +202,13 @@
       v.question = this.data.questions[q];
       v.pool = pool(this.data, q);
       v.locked = !!S.locks[k];
+      v.targets = this.targetsFor(i);
     } else if (S.phase === 'reveal') {
       var q2 = S.order[S.r], r = S.result[k] || { correct: 0, pts: 0, assign: {} };
       var mine = r.assign || {};
       v.question = this.data.questions[q2];
       v.correct = r.correct; v.gained = r.pts; v.place = place; v.points = S.scores[k] || 0;
+      v.targets = this.targetsFor(i);
       v.rows = this.data.people.map(function (p, j) {
         var yours = mine[key(j)] || '';
         return { right: p.a[q2], yours: yours, ok: yours === p.a[q2] };
@@ -268,7 +286,7 @@
       if (self.claims[k].bot) {
         var bot = S.bots[k] || (S.bots[k] = self._bot());
         if (elapsed >= bot.at) {
-          S.locks[k] = { left: Math.max(0, ROUND_SECONDS - bot.at), assign: self._botAssign(bot.skill) };
+          S.locks[k] = { left: Math.max(0, ROUND_SECONDS - bot.at), assign: self._botAssign(bot.skill, i) };
           changed = true;
         }
         return;
@@ -284,23 +302,25 @@
   H._bot = function () {
     return { at: 5 + Math.floor(this.random() * 30), skill: 0.3 + this.random() * 0.5 };
   };
-  H._botAssign = function (skill) {
+  H._botAssign = function (skill, i) {
     var self = this, q = this.S.order[this.S.r], answers = pool(this.data, q), out = {};
-    this.data.people.forEach(function (p, j) {
+    this.targetsFor(i).forEach(function (j) {
+      var p = self.data.people[j];
       out[key(j)] = self.random() < skill ? p.a[q] : answers[Math.floor(self.random() * answers.length)];
     });
     return out;
   };
   H._score = function (picks) {
-    var self = this, S = this.S, q = S.order[S.r], count = this.data.people.length;
+    var self = this, S = this.S, q = S.order[S.r];
     S.result = {};
     this.joined().forEach(function (i) {
       var k = key(i), lock = S.locks[k];
-      if (!lock && self.claims[k].bot) lock = { left: 0, assign: self._botAssign(0.5) };
+      if (!lock && self.claims[k].bot) lock = { left: 0, assign: self._botAssign(0.5, i) };
       /* Timed out: score what the phone had filled in, with no speed bonus. */
       if (!lock && self.validPick(i, picks[k])) lock = { left: 0, assign: picks[k].assign || {} };
       var assign = (lock && lock.assign) || {}, correct = 0;
-      self.data.people.forEach(function (p, j) { if (assign[key(j)] === p.a[q]) correct++; });
+      var targets = self.targetsFor(i), count = targets.length;
+      targets.forEach(function (j) { if (assign[key(j)] === self.data.people[j].a[q]) correct++; });
       var pts = scoreFor(correct, count, lock ? lock.left : 0);
       S.result[k] = { correct: correct, pts: pts, assign: assign };
       S.scores[k] = (S.scores[k] || 0) + pts;
@@ -311,6 +331,7 @@
     var S = this.S;
     S.phase = 'round'; S.locks = {}; S.bots = {}; S.result = {};
     S.endsAt = this.now() + ROUND_SECONDS * 1000;
+    S.targets = this._pickTargets();
   };
   H.setRounds = function (n) {
     return this.run(function () {
@@ -454,6 +475,7 @@
       }
       view.pool = list(view.pool);
       view.rows = list(view.rows);
+      view.targets = list(view.targets);
       if (view.phase === 'round') {
         var rk = view.game + ':' + view.round;
         if (rk !== self.roundKey) {

@@ -128,9 +128,10 @@
     check(!('rows' in fb.read('familyMatchGame/' + code + '/views/p0')) && !('correct' in fb.read('familyMatchGame/' + code + '/views/p0')), 'phone view holds no correct answers during the round', results);
     check(JSON.stringify(fb.read('familyMatchGame/' + code + '/host')).indexOf('"a":') < 0, 'saved host state holds no answer key', results);
 
-    function answers(n) { var out = []; data.people.forEach(function (p, k) { if (k < n) out.push([k, p.a[host.S.order[host.S.r]]]); }); return out; }
-    async function fill(phone, n) { for (var x of answers(n)) await phone.choose(x[0], x[1]); }
+    function answers(phone, n) { return phone.view.targets.slice(0, n).map(function (k) { return [k, data.people[k].a[host.S.order[host.S.r]]]; }); }
+    async function fill(phone, n) { for (var x of answers(phone, n)) await phone.choose(x[0], x[1]); }
 
+    check(phones.slice(0, 5).every(function (ph) { return ph.view.targets.length === 5 && ph.view.targets.indexOf(ph.me.i) < 0; }), 'each phone gets 5 people to match, never itself', results);
     await fill(phones[0], 13);
     time += 10000;
     await phones[0].lock();
@@ -166,11 +167,11 @@
     time += 3000;
     await host.poll();
     check(host.S.phase === 'reveal', 'timeout ends the round', results);
-    check(host.S.result.p0.correct === 13 && host.S.result.p0.pts === 1300 + 120, 'full score with speed bonus (80 seconds left = 1420)', results);
+    check(host.S.result.p0.correct === 5 && host.S.result.p0.pts === 500 + 120, 'full score with speed bonus (80 seconds left = 620)', results);
     check(host.S.result.p1.correct === 4 && host.S.result.p1.pts === 400, 'timed-out picks count with no speed bonus', results);
     check(host.S.result.p3.pts === 0, 'a player with no picks scores 0', results);
     await all();
-    check(phones[1].view.correct === 4 && phones[1].view.rows.length === 13 && phones[1].view.place === 2, 'phone reveal shows score, place, and all 13 answers', results);
+    check(phones[1].view.correct === 4 && phones[1].view.rows.length === 13 && phones[1].view.place === 2, 'phone reveal shows score, place, and the answers', results);
 
     await host.next();
     await all();
