@@ -335,7 +335,7 @@
   };
   H.setRounds = function (n) {
     return this.run(function () {
-      if (this.S.phase !== 'lobby' || [5, 8, 12].indexOf(n) < 0) return;
+      if (this.S.phase !== 'lobby' || n !== Math.floor(n) || n < 1 || n > this.data.questions.length) return;
       this.S.rounds = n;
       return this._commit();
     });

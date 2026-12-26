@@ -43,7 +43,7 @@
     if (pub.phase === 'round') return '<h1>Who is most likely to…</h1><p class="ph-q">' + esc(pub.prompt) + '?</p>' +
       (voted ? '<p>You picked <b>' + esc(names[mine.v]) + '</b>. Tap another name to change it.</p>' : '') + grid(names, 'vote', function (i) { return voted && mine.v === i; });
     var pts = (pub.points || {})[FM.key(me.i)] || 0;
-    if (pub.phase === 'reveal') return msg((pub.winners || []).map(function (i) { return esc(names[i]); }).join(' and '), esc(pub.prompt) + '<br><br>You have ' + pts + (pts === 1 ? ' point' : ' points'));
+    if (pub.phase === 'reveal') return msg((pub.winners || []).map(function (i) { return esc(names[i]); }).join(' and ') || 'No votes in time', esc(pub.prompt) + '<br><br>You have ' + pts + (pts === 1 ? ' point' : ' points'));
     return msg(pts + (pts === 1 ? ' point' : ' points'), 'Great game, ' + esc(names[me.i]));
   }
   function render() { var h = screen(); if (h !== drawn) el.innerHTML = drawn = h; }

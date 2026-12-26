@@ -22,7 +22,7 @@
 <script src="../questions.js"></script>
 <script src="../roster.js"></script>
 <script src="../../family-match-game/qrcode.js"></script>
-<script src="../../family-match-game/engine.js?v=4"></script>
+<script src="../../family-match-game/engine.js?v=5"></script>
 <script src="../../family-match-game/common.js?v=3"></script>
 <script>
 window.Roster.load().then(function (loaded) {
@@ -64,7 +64,7 @@ window.Roster.load().then(function (loaded) {
       '<div><p class="h-sub" style="margin-bottom:.6rem">' + joined.length + ' of ' + data.people.length + ' family members joined</p><div class="players">' + chips + '</div></div></div>' +
       '<div class="opts"><span class="lab">Rounds</span>' + [5, 8, 12].map(function (n) {
         return '<button class="seg" data-act="rounds" data-n="' + n + '" aria-pressed="' + (S.rounds === n) + '">' + n + '</button>';
-      }).join('') +
+      }).join('') + '<button class="seg" data-act="custom" aria-pressed="' + ([5, 8, 12].indexOf(S.rounds) < 0) + '">' + ([5, 8, 12].indexOf(S.rounds) < 0 ? S.rounds : 'Type a number') + '</button>' +
       (joined.length < data.people.length ? '<button class="seg" data-act="bots">Practice players</button>' : '') +
       (bots.length ? '<button class="seg" data-act="clearbots">Remove practice players</button>' : '') + '</div>' +
       '<div class="hfoot"><span class="hint">' + (joined.length ? 'Start when everyone is in' : 'Waiting for players to join') + '</span>' +
@@ -155,6 +155,10 @@ window.Roster.load().then(function (loaded) {
       p = host.newGameCode();
     }
     else if (a === 'rounds') p = host.setRounds(+b.getAttribute('data-n'));
+    else if (a === 'custom') {
+      var n = Math.round(+window.prompt('How many rounds? (1 to ' + data.questions.length + ')'));
+      if (n > 0) p = host.setRounds(Math.min(n, data.questions.length));
+    }
     else if (a === 'bots') p = host.addBots(4);
     else if (a === 'clearbots') p = Promise.all(host.joined().filter(function (i) { return host.claims[FM.key(i)].bot; }).map(function (i) { return host.remove(i); }));
     else if (a === 'remove') p = host.remove(+b.getAttribute('data-i'));

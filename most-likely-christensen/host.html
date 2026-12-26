@@ -60,6 +60,7 @@
     S.phase = 'reveal';
   }
   var votes = {}, force = false;
+  var SECONDS = 20; // time to vote on each question
   function poll() {
     if (!S) return init().then(render);
     return db.get(code).then(function (room) {
@@ -72,7 +73,8 @@
         var k = FM.key(i), v = (room.votes || {})[k];
         if (v && v.id === claims[k].id && v.game === S.game && v.r === S.r && names[v.v] !== undefined) votes[k] = v.v;
       });
-      if (S.phase === 'round' && joined.length && (force || Object.keys(votes).length === joined.length)) { force = false; score(votes); changed = true; }
+      var timeUp = S.endsAt && Date.now() >= S.endsAt;
+      if (S.phase === 'round' && (timeUp || (joined.length && (force || Object.keys(votes).length === joined.length)))) { force = false; score(votes); changed = true; }
       render();
       if (changed) return save();
     });
@@ -83,7 +85,7 @@
     if (S.phase === 'lobby') {
       h = '<div><h1 class="h-title">Most likely to…</h1><p class="h-sub">Scan the code with your phone, then tap your name</p></div><div class="lobby"><div><div class="qrbox">' + UI.qrSvg(url) + '</div><div class="code">Game code <b id="code">' + esc(code) + '</b></div></div><div><p class="h-sub">' + joined.length + ' of ' + names.length + ' joined</p><div class="players">' +
         UI.az(names).map(function (i) { var n = names[i]; return '<div class="pl' + (joined.indexOf(i) >= 0 ? ' in' : '') + '">' + avatar(n) + '<span>' + esc(n) + '</span></div>'; }).join('') + '</div></div></div>' +
-        '<div class="opts"><span class="lab">Questions</span>' + [10, 15, ML_PROMPTS.length].map(function (n) { return '<button class="seg" data-act="rounds" data-n="' + n + '" aria-pressed="' + (S.rounds === n) + '">' + n + '</button>'; }).join('') + '</div>' + btn('start', 'Start game', !joined.length);
+        '<div class="opts"><span class="lab">Questions</span>' + [10, 15, ML_PROMPTS.length].map(function (n) { return '<button class="seg" data-act="rounds" data-n="' + n + '" aria-pressed="' + (S.rounds === n) + '">' + n + '</button>'; }).join('') + '<button class="seg" data-act="custom" aria-pressed="' + ([10, 15, ML_PROMPTS.length].indexOf(S.rounds) < 0) + '">' + ([10, 15, ML_PROMPTS.length].indexOf(S.rounds) < 0 ? S.rounds : 'Type a number') + '</button></div>' + btn('start', 'Start game', !joined.length);
     } else if (S.phase === 'final') {
       var board = joined.map(function (i) { return { n: names[i], p: S.points[FM.key(i)] || 0 }; }).sort(function (a, b) { return b.p - a.p; });
       h = '<h1 class="h-title">Final scores</h1><ul class="lb">' + board.map(function (b) {
@@ -91,9 +93,9 @@
         return '<li><span class="rank">' + (['🏆', '🥈', '🥉'][rank - 1] || rank) + '</span>' + avatar(b.n) + esc(b.n) + '<span class="pts">' + b.p + '</span></li>';
       }).join('') + '</ul>' + btn('again', 'Play again');
     } else {
-      h = '<div class="hbar"><span class="pill">Question ' + (S.r + 1) + ' of ' + S.order.length + '</span></div><div><p class="h-sub">Who is most likely to…</p><h2 class="q-big">' + esc(ML_PROMPTS[S.order[S.r]]) + '?</h2></div>';
+      h = '<div class="hbar"><span class="pill">Question ' + (S.r + 1) + ' of ' + S.order.length + '</span>' + (S.phase === 'round' ? '<span class="timer" id="time"></span>' : '') + '</div><div><p class="h-sub">Who is most likely to…</p><h2 class="q-big">' + esc(ML_PROMPTS[S.order[S.r]]) + '?</h2></div>';
       if (S.phase === 'round') h += '<p class="h-sub">' + Object.keys(votes).length + ' of ' + joined.length + ' voted</p>' + btn('show', 'Show results', !Object.keys(votes).length);
-      else h += '<p class="h-sub" style="text-align:center">' + (S.winners.length > 1 ? 'It’s a tie' : 'The family picks') + '</p><div class="winners">' +
+      else h += '<p class="h-sub" style="text-align:center">' + (!S.winners.length ? 'No votes in time' : S.winners.length > 1 ? 'It’s a tie' : 'The family picks') + '</p><div class="winners">' +
         S.winners.map(function (i) { return '<div class="win">' + avatar(names[i]) + ' ' + esc(names[i]) + '<small>' + S.top + (S.top === 1 ? ' vote' : ' votes') + '</small></div>'; }).join('') + '</div>' +
         btn('next', S.r + 1 >= S.order.length ? 'See final scores' : 'Next question');
     }
@@ -101,6 +103,12 @@
     if (h !== drawn) {
       el.innerHTML = drawn = h;
       if (S.phase === 'final' && window.sgConfetti) sgConfetti();
+    }
+    var clock = document.getElementById('time');
+    if (clock && S.endsAt) {
+      var left = Math.max(0, Math.ceil((S.endsAt - Date.now()) / 1000));
+      clock.textContent = left;
+      clock.classList.toggle('low', left <= 5);
     }
     document.getElementById('qrBtn').hidden = false;
     document.getElementById('endBtn').hidden = S.phase === 'lobby';
@@ -111,12 +119,16 @@
     if (!b || b.disabled) return;
     var a = b.getAttribute('data-act');
     if (a === 'show') { force = true; return; }
-    if (a === 'rounds') S.rounds = +b.getAttribute('data-n');
+    if (a === 'custom') {
+      var n = Math.round(+window.prompt('How many questions? (1 to ' + ML_PROMPTS.length + ')'));
+      if (n > 0) S.rounds = Math.min(n, ML_PROMPTS.length);
+    }
+    else if (a === 'rounds') S.rounds = +b.getAttribute('data-n');
     else if (a === 'start') {
       S.order = ML_PROMPTS.map(function (_, i) { return [Math.random(), i]; }).sort().slice(0, S.rounds).map(function (x) { return x[1]; });
-      S.game++; S.r = 0; S.points = {}; S.phase = 'round'; votes = {};
+      S.game++; S.r = 0; S.points = {}; S.phase = 'round'; votes = {}; S.endsAt = Date.now() + SECONDS * 1000;
     }
-    else if (a === 'next') { if (S.r + 1 >= S.order.length) S.phase = 'final'; else { S.r++; S.phase = 'round'; votes = {}; } }
+    else if (a === 'next') { if (S.r + 1 >= S.order.length) S.phase = 'final'; else { S.r++; S.phase = 'round'; votes = {}; S.endsAt = Date.now() + SECONDS * 1000; } }
     else lobby();
     render(); save().catch(function () { UI.toast('Could not reach the database. Try again.'); });
   });
